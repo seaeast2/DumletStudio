@@ -1,0 +1,55 @@
+// Starcatch: the host only draws the groups and reads the controls.
+// pose(group, dx, dy) moves every polygon in the named Godot motion group.
+int player = 160;
+int star = 160;
+int height = 36;
+int score = 0;
+int flash = 0;
+int seed = 17;
+void draw_pose() {
+    // Groups 3 and 4 are the catcher and the falling star.
+    pose(3, player - 160, 0);
+    if (flash > 0) pose(4, 0, -100);
+    else pose(4, star - 160, height - 36);
+
+    // Light the five stars on the scoreboard. Move hidden groups offscreen.
+    int i = 0;
+    while (i < 5) {
+        if (i < score) pose(5 + i, 0, 0);
+        else pose(5 + i, 0, -60);
+        i = i + 1;
+    }
+    if (flash > 0) pose(10, player - 160, flash % 13 - 14);
+    else pose(10, 0, -300);
+    if (score == 5) pose(11, 0, 0);
+    else pose(11, 0, -240);
+}
+void ready() { draw_pose(); }
+
+void process(int delta_us) {
+    if (flash > 0) {
+        flash = flash - 1;
+        if (flash == 0 && score == 5) score = 0;
+    } else {
+        int previous = height;
+        height = height + 3 + score / 2;
+        if (previous < 176 && height >= 176 &&
+            star >= player - 24 && star <= player + 24) {
+            score = score + 1;
+            flash = 12;
+            if (score == 5) flash = 60;
+        }
+        if (height > 250 || flash > 0) {
+            seed = (seed * 37 + 23) % 263;
+            star = 29 + seed;
+            height = 36;
+        }
+    }
+    if (key == 1) player = player - 5;
+    if (key == 2) player = player + 5;
+    if (player < 25) player = 25;
+    if (player > 295) player = 295;
+    draw_pose();
+}
+
+void exit_tree() {}

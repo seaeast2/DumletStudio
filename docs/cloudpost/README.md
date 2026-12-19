@@ -10,9 +10,11 @@ Godot 4에서 장면을 편집하고 Dumlet으로 이동과 회전을 제어한�
 
 ![첫 별을 획득한 Godot 화면](starcatch.png)
 
-`./cloudpost.sh play`는 [starcatch.dum](../../samples/starcatch.dum)을 컴파일하고 [Godot 장면](../../godot/starcatch.tscn)을 연다. 좌우로 움직여 별 다섯 개를 받으면 다음 라운드가 자동 시작된다. Esc로 종료한다. SDL 버전은 `./cloudpost.sh starcatch`로 실행한다.
+`./cloudpost.sh play`는 [starcatch.dum](../../godot/scripts/starcatch.dum)을 컴파일하고 [Godot 장면](../../godot/starcatch.tscn)을 연다. 좌우로 움직여 별 다섯 개를 받으면 다음 라운드가 자동 시작된다. Esc로 종료한다. SDL 버전은 `./cloudpost.sh starcatch`로 실행한다.
 
-Godot 4.4.1 Linux에서 `./cloudpost.sh check`로 빌드를 준비한 뒤 starcatch.tscn을 F6으로 실행할 수도 있다. 스크립트 수정 후에는 check로 재빌드한다. 이 샘플은 .track 없이 DVM 프로세스와 파이프로 좌우 입력 및 위치를 주고받는다. 호스트는 신뢰할 수 있는 프로젝트의 VM 코드만 실행해야 한다. motion 3은 바구니, 4는 낙하하는 별, 5~9는 점수, 10은 획득 효과, 11은 승리 표시다. PC32 및 ARM은 같은 코드를 내장 DVM에서 직접 실행한다.
+Godot 4.4.1 Linux에서 `make godot-extension`으로 빌드를 준비한 뒤 starcatch.tscn을 F6으로 실행할 수도 있다. 스크립트를 저장하면 다음 실행에서 다시 컴파일한다. C++ 확장이 내장 DVM에 좌우 입력과 좌표를 직접 전달하고 30Hz로 게임을 갱신한다. 신뢰할 수 있는 로컬 코드만 실행한다. 기존 워커로 실행하려면 `DUMLET_BACKEND=worker ./cloudpost.sh play`를 사용한다.
+
+motion 3은 바구니, 4는 낙하하는 별, 5~9는 점수, 10은 획득 효과, 11은 승리 표시다. PC32 및 ARM은 같은 코드를 각 플레이어의 내장 DVM에서 직접 실행한다.
 
 ## 바로 실행
 
@@ -59,7 +61,7 @@ bash scripts/wsl-test.sh
 | `./cloudpost.sh all` | Godot, Linux, PC32 프레임 비교, ARM 검증 후 dist/cloudpost.zip 생성. 중간 실패 시 종료 |
 | `make sanitize` | ASan과 UBSan을 적용해 장면별 180프레임 실행 |
 
-ZIP 생성에는 Python 3 표준 라이브러리가 필요하다. 일반 Linux 재구성에는 GNU Make, C++17 지원 g++, gcc, Perl과 Compress::Zlib, coreutils, file, binutils가 필요하다. PC32 빌드는 gcc-multilib, 32비트 SDL 1.2 런타임과 헤더를 사용한다. Ubuntu의 i386 개발 패키지를 설치하기 전 [기존 환경 기록](../2026-12-19_카누_개발환경_구축_working.md)의 Python 교체 주의를 확인한다. 기존 SDK 폴더가 없다면 원본 압축 파일을 warehouse에 두고 `bash setup.sh`로 준비한다. Linux의 32비트 호스트 도구 실행 지원과 7zip이 필요하다.
+ZIP 생성에는 Python 3 표준 라이브러리가 필요하다. 일반 Linux 재구성에는 GNU Make, C++17 지원 g++, gcc, Perl과 Compress::Zlib, coreutils, file, binutils가 필요하다. PC32 빌드는 gcc-multilib, 32비트 SDL 1.2 런타임과 헤더를 사용한다. Ubuntu의 i386 개발 패키지를 설치하기 전 [기존 환경 기록](../2026-12-19_카누_개발환경_구축_working.md)의 Python 교체 주의를 확인한다. 기존 SDK 폴더가 없다면 원본 압축 파일을 warehouse에 두고 `bash setup.sh`로 준비한다. Linux의 32비트 호스트 도구 실행 지원과 libarchive-tools의 bsdtar가 필요하다. 전체 환경 구성은 [설치 안내](../../README.md#개발환경-구성)를 참고한다.
 
 ## 편집과 런타임의 차이
 

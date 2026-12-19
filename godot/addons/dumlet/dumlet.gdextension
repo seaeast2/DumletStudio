@@ -1,0 +1,6 @@
+[configuration]
+entry_symbol = "dumlet_init"
+compatibility_minimum = "4.4"
+
+[libraries]
+linux.x86_64 = "res://addons/dumlet/libdumlet.so"

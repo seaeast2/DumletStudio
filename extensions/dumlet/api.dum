@@ -1,0 +1,6 @@
+int node_x = 0;
+int node_y = 0;
+int key = 0;
+int node_value(int index);
+void pose(int group, int dx, int dy);
+int frame(int x, int y, int tick);

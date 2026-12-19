@@ -19,7 +19,19 @@ static const char *output;
 static int trace;
 #ifdef OFFLINE
 static int bridge;
+static int read_node(int *values){
+    int key;
+    if(scanf("%d%d%d%d",&key,values,values+1,values+2)!=4) exit(1);
+    return key;
+}
 #endif
+
+static int values[3]={0,0,33333};
+static void node_value(void){
+    dvm_reg_u *r=vm->mem->registers;
+    unsigned index=r[EDI].i32;
+    r[EAX].i32=index<3?values[index]:0;
+}
 
 static void pose(void){
     dvm_reg_u *r=vm->mem->registers;
@@ -47,6 +59,17 @@ static int present(int a,int b,int c){
     if(bridge){
         int input;
         frames++;
+        if(bridge==2){
+            // stdin is a full-duplex packet socket. Leave stdout for script logs.
+            char packet[1024];
+            int n=snprintf(packet,sizeof packet,"%d %d ",a,b);
+            for(int i=3;i<GROUPS;i++){
+                n+=snprintf(packet+n,sizeof packet-n,"%d %d ",offsets[i].x,offsets[i].y);
+                if(n >= (int)sizeof packet) exit(1);
+            }
+            if(write(STDIN_FILENO,packet,n)!=n) exit(1);
+            return read_node(values);
+        }
         for(int i=3;i<GROUPS;i++) printf("%d %d ",offsets[i].x,offsets[i].y);
         puts("");
         fflush(stdout);
@@ -86,8 +109,14 @@ static void frame(void){
     r[EAX].i32=present(r[EDI].i32,r[ESI].i32,r[EDX].i32);
 }
 int main(int argc,char **argv){
+    char *bytecode="game.vm";
 #ifdef OFFLINE
-    if(argc==2 && !strcmp(argv[1],"--pipe")) bridge=1;
+    if(argc==3 && !strcmp(argv[1],"--node")){
+        bridge=2;
+        bytecode=argv[2];
+        argc=1;
+        read_node(values);
+    } else if(argc==2 && !strcmp(argv[1],"--pipe")) bridge=1;
     else
 #endif
     if(argc!=1 && argc!=3){fprintf(stderr,"Usage: player [frame-number output.ppm|--track]\n");return 2;}
@@ -123,7 +152,9 @@ int main(int argc,char **argv){
     ffi_converter_ptrs[55]=frame;
     dvm_ext_func_map[56]="pose";
     ffi_converter_ptrs[56]=pose;
-    if(dvm_interpret(vm,"game.vm")!=0) failed=1;
+    dvm_ext_func_map[57]="node_value";
+    ffi_converter_ptrs[57]=node_value;
+    if(dvm_interpret(vm,bytecode)!=0) failed=1;
     else dvm_run(vm);
     dvm_vm_destroy(vm);
 #ifndef OFFLINE

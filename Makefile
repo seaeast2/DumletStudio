@@ -3,6 +3,7 @@ ifeq ($(wildcard $(VM)/vm.mk),)
 $(error Dumlet submodule missing. Run git submodule update --init --recursive)
 endif
 include $(VM)/vm.mk
+include $(VM)/embed/build.mk
 SRC := runtime/player.c runtime/render.c $(DVM_SRC)
 HEADERS := runtime/render.h $(wildcard $(VM)/dvm/include/*.h $(VM)/dvm/*.inc $(VM)/dvm/*.h $(VM)/dvm_ffi/include/*.h)
 COMMON := $(DVM_FLAGS) -Os
@@ -26,7 +27,7 @@ arm: tools
 	bash -ec 'source env.sh; $(MAKE) build/cloud/arm; bash verify.sh build/cloud/arm > build/cloud/arm.txt; bash scripts/package.sh arm'
 check: samples
 	bash scripts/test.sh
-export: samples
+export: samples godot-extension
 	bash scripts/export.sh
 .PHONY: sanitize
 sanitize: samples
@@ -35,3 +36,45 @@ sanitize: samples
 	  folder=build/cloud/offline-$$scene; cp build/cloud/sanitized $$folder/; \
 	  ASAN_OPTIONS=detect_leaks=0 $$folder/sanitized 180 sanitized.ppm; \
 	done
+
+GCPP := build/godot-cpp-godot-4.4.1-stable
+EXT := godot/addons/dumlet/libdumlet.so
+.PHONY: godot-extension test-dumlet-godot
+godot-extension: tools build/cloud/offline $(EXT)
+	@bash scripts/scan-godot.sh
+$(GCPP)/bindings.a: extensions/dumlet/profile.json
+	mkdir -p build
+	@if [ ! -s build/gcpp.tar.gz ]; then \
+	  [ "$$CAANOO_OFFLINE" != 1 ] || { echo "Missing build/gcpp.tar.gz" >&2; exit 1; }; \
+	  curl --retry 2 -fLsS https://codeload.github.com/godotengine/godot-cpp/tar.gz/refs/tags/godot-4.4.1-stable -o build/gcpp.tar.gz.part && mv build/gcpp.tar.gz.part build/gcpp.tar.gz; \
+	fi
+	echo '7fccd0ec9299dced91c2772c58b84d35d5b1e544fd7a2bcfd2b0bb02e407aa0c  build/gcpp.tar.gz' | sha256sum -c -
+	tar xf build/gcpp.tar.gz -C build
+	cd $(GCPP) && python3 build_profile.py ../../$< gdextension/extension_api.json small.json && python3 -c 'import binding_generator as b;b.generate_bindings("small.json",False)'
+	cd $(GCPP) && find src gen/src -name '*.cpp' | xargs -P4 -n1 bash -c 'g++ -fPIC -std=c++17 -Iinclude -Igen/include -Igdextension -c "$$0" -o "$$0.o"'
+	cd $(GCPP) && ar rcs bindings.a $$(find src gen/src -name '*.cpp.o')
+EMBED_OBJ := $(patsubst $(VM)/%.c,build/embed/%.o,$(EMBED_SRC))
+build/embed/%.o: $(VM)/%.c $(EMBED_HEADERS) $(VM)/embed/build.mk
+	@mkdir -p $(@D)
+	$(CC) $(EMBED_FLAGS) -O2 -c $< -o $@
+$(EXT): extensions/dumlet/extension.cpp $(wildcard extensions/dumlet/*.h) $(EMBED_OBJ) $(GCPP)/bindings.a
+	g++ -std=c++17 -fPIC -O2 -shared -I$(VM)/embed -I$(GCPP)/include -I$(GCPP)/gen/include -I$(GCPP)/gdextension $(filter %.cpp %.o %.a,$^) -Wl,-z,defs -o $@.tmp
+	mv $@.tmp $@
+test-dumlet-godot: godot-extension samples
+	bash tests/dumlet-godot.sh
+
+.PHONY: bench-dumlet-godot test-dvm-embed
+bench-dumlet-godot: godot-extension
+	bash -ec 'source scripts/godot-env.sh; python3 tests/bench_dumlet.py "$$bin"'
+test-dvm-embed:
+	$(MAKE) -C $(VM) -f embed/test.mk test
+
+.PHONY: test-dumlet-editor
+test-dumlet-editor: godot-extension
+	bash tests/dumlet-editor.sh
+
+.PHONY: installer test-installer
+installer:
+	bash scripts/make-installer.sh
+test-installer:
+	bash tests/installer.sh

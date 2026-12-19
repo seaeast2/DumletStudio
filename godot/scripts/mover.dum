@@ -1,0 +1,6 @@
+// Move right by one pixel each tick.
+void ready() {}
+void process(int delta_us) {
+    node_x = node_x + 1;
+}
+void exit_tree() {}

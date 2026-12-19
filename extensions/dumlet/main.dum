@@ -1,0 +1,16 @@
+int main() {
+    int tick = 0;
+    node_x = node_value(0);
+    node_y = node_value(1);
+    ready();
+    while (true) {
+        key = frame(node_x, node_y, tick);
+        if (key < 0) break;
+        node_x = node_value(0);
+        node_y = node_value(1);
+        process(node_value(2));
+        tick = (tick + 1) % 128;
+    }
+    exit_tree();
+    return 0;
+}

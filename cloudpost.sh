@@ -3,10 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 case ${1:-check} in
     play)
-        make -j2 samples
+        make godot-extension
         source scripts/godot-env.sh
         exec "$bin" --audio-driver "${GODOT_AUDIO:-Dummy}" --path godot res://starcatch.tscn ;;
     editor|godot|frames)
+        make godot-extension
         source scripts/godot-env.sh
         if [[ $1 == editor ]]; then exec "$bin" --audio-driver "${GODOT_AUDIO:-Dummy}" --path godot --editor; fi
         if [[ $1 == godot ]]; then exec "$bin" --audio-driver "${GODOT_AUDIO:-Dummy}" --path godot; fi

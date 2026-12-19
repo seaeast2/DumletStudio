@@ -1,8 +1,9 @@
 [gd_scene load_steps=2 format=3]
-[ext_resource type="Script" path="res://starcatch.gd" id="1_show"]
+[ext_resource type="Script" path="res://scripts/starcatch.dum" id="1_show"]
 
 [node name="Starcatch" type="Node2D"]
 script = ExtResource("1_show")
+metadata/starcatch_controls = true
 
 [node name="Night_1" type="Polygon2D" parent="."]
 color = Color(0.066667, 0.054902, 0.196078, 1)

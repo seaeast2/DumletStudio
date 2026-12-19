@@ -6,6 +6,19 @@ func bake(id: String, folder: String) -> bool:
     if not packed:
         return false
     var scene := packed.instantiate()
+    var bindings := ""
+    for node in [scene] + scene.find_children("*", "", true, false):
+        var script = node.get_script()
+        if script and script.resource_path.ends_with(".dum"):
+            bindings += "%s %s\n" % [scene.get_path_to(node), script.resource_path]
+    var manifest := "res://../samples/" + id + ".nodes"
+    var saved := ""
+    if FileAccess.file_exists(manifest):
+        saved = FileAccess.get_file_as_string(manifest)
+    if bindings != saved:
+        push_error("Update " + manifest + " to match the scene\n" + bindings)
+        scene.free()
+        return false
     var out := FileAccess.open(folder.path_join(id + ".level"), FileAccess.WRITE)
     if not out:
         scene.free()

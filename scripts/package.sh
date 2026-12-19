@@ -5,7 +5,13 @@ for id in dawn flight moonwake starcatch; do
     name=player
     if [[ $1 == arm ]]; then dir=dist/cloudpost/$id; name=$id.gpe; fi
     mkdir -p "$dir"
-    vendor/dumlet/out/dumletc --verify-ir -o "$dir/game.vm" "samples/$id.dum"
+    if [[ -f samples/$id.nodes ]]; then
+        read -r node source < "samples/$id.nodes"
+        [[ $node == . && $(wc -l < "samples/$id.nodes") == 1 ]] || exit 1
+        scripts/compile-node.sh "godot/${source#res://}" "$dir/game.vm"
+    else
+        vendor/dumlet/out/dumletc --verify-ir -o "$dir/game.vm" "samples/$id.dum"
+    fi
     cp "samples/$id.level" "$dir/scene.level"
     # A previous player may still be running in the editor.
     cp "build/cloud/$1" "$dir/.$name.$$"
