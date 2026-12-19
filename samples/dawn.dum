@@ -1,0 +1,16 @@
+// The native host returns -1 to close, 0 to coast, 1/2 for left/right.
+int frame(int drift, int lift, int tick);
+int main() {
+    int x = 0;
+    int t = 0;
+    int key = 0;
+    while (key >= 0) {
+        int wave = t % 80;
+        if (wave > 40) wave = 80 - wave;
+        if (key == 1 && x > -96) x = x - 2;
+        if (key == 2 && x < 96) x = x + 2;
+        key = frame(x, wave / 2 - 10, t);
+        t = (t + 1) % 3840;
+    }
+    return 0;
+}

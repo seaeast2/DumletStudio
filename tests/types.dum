@@ -1,0 +1,6 @@
+void printf(string text);
+int main(){
+    string s = "카누 " + 15 + " " + 1.25;
+    printf(s);
+    return 0;
+}

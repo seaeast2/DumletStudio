@@ -1,0 +1,290 @@
+[gd_scene load_steps=52 format=3]
+[ext_resource type="Script" path="res://showcase.gd" id="1_show"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_0"]
+albedo_color = Color(0.898039, 0.250980, 0.207843, 1)
+
+[sub_resource type="BoxMesh" id="Box_0"]
+size = Vector3(1.07, 0.87, 3.35)
+
+[sub_resource type="StandardMaterial3D" id="Mat_1"]
+albedo_color = Color(1.000000, 0.945098, 0.800000, 1)
+
+[sub_resource type="BoxMesh" id="Box_1"]
+size = Vector3(1.1, 0.23, 3.38)
+
+[sub_resource type="StandardMaterial3D" id="Mat_2"]
+albedo_color = Color(0.898039, 0.250980, 0.207843, 1)
+
+[sub_resource type="BoxMesh" id="Box_2"]
+size = Vector3(0.62, 0.57, 1.35)
+
+[sub_resource type="StandardMaterial3D" id="Mat_3"]
+albedo_color = Color(1.000000, 0.682353, 0.152941, 1)
+
+[sub_resource type="BoxMesh" id="Box_3"]
+size = Vector3(0.18, 1.08, 0.68)
+
+[sub_resource type="StandardMaterial3D" id="Mat_4"]
+albedo_color = Color(0.898039, 0.250980, 0.207843, 1)
+
+[sub_resource type="BoxMesh" id="Box_4"]
+size = Vector3(2.5, 0.14, 0.71)
+
+[sub_resource type="StandardMaterial3D" id="Mat_5"]
+albedo_color = Color(0.125490, 0.188235, 0.333333, 1)
+
+[sub_resource type="BoxMesh" id="Box_5"]
+size = Vector3(0.81, 0.31, 1.23)
+
+[sub_resource type="StandardMaterial3D" id="Mat_6"]
+albedo_color = Color(0.321569, 0.717647, 0.807843, 1)
+
+[sub_resource type="BoxMesh" id="Box_6"]
+size = Vector3(0.68, 0.35, 0.92)
+
+[sub_resource type="StandardMaterial3D" id="Mat_7"]
+albedo_color = Color(1.000000, 0.945098, 0.800000, 1)
+
+[sub_resource type="BoxMesh" id="Box_7"]
+size = Vector3(0.71, 0.38, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="Mat_8"]
+albedo_color = Color(0.125490, 0.188235, 0.333333, 1)
+
+[sub_resource type="BoxMesh" id="Box_8"]
+size = Vector3(1.12, 1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Mat_9"]
+albedo_color = Color(1.000000, 0.682353, 0.152941, 1)
+
+[sub_resource type="BoxMesh" id="Box_9"]
+size = Vector3(0.47, 0.47, 0.38)
+
+[sub_resource type="StandardMaterial3D" id="Mat_10"]
+albedo_color = Color(0.125490, 0.188235, 0.333333, 1)
+
+[sub_resource type="BoxMesh" id="Box_10"]
+size = Vector3(0.19, 3.22, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="Mat_11"]
+albedo_color = Color(1.000000, 0.682353, 0.152941, 1)
+
+[sub_resource type="BoxMesh" id="Box_11"]
+size = Vector3(3.1, 0.2, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_12"]
+albedo_color = Color(0.898039, 0.250980, 0.207843, 1)
+
+[sub_resource type="BoxMesh" id="Box_12"]
+size = Vector3(0.48, 0.22, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_13"]
+albedo_color = Color(1.000000, 0.945098, 0.800000, 1)
+
+[sub_resource type="BoxMesh" id="Box_13"]
+size = Vector3(0.24, 0.23, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_14"]
+albedo_color = Color(0.125490, 0.188235, 0.333333, 1)
+
+[sub_resource type="BoxMesh" id="Box_14"]
+size = Vector3(0.14, 0.7, 0.15)
+
+[sub_resource type="StandardMaterial3D" id="Mat_15"]
+albedo_color = Color(0.125490, 0.188235, 0.333333, 1)
+
+[sub_resource type="BoxMesh" id="Box_15"]
+size = Vector3(0.33, 0.56, 0.56)
+
+[sub_resource type="StandardMaterial3D" id="Mat_16"]
+albedo_color = Color(1.000000, 0.945098, 0.800000, 1)
+
+[sub_resource type="BoxMesh" id="Box_16"]
+size = Vector3(0.07, 0.26, 0.26)
+
+[sub_resource type="StandardMaterial3D" id="Mat_17"]
+albedo_color = Color(1.000000, 0.945098, 0.800000, 1)
+
+[sub_resource type="BoxMesh" id="Box_17"]
+size = Vector3(0.2, 0.22, 0.13)
+
+[sub_resource type="StandardMaterial3D" id="Mat_18"]
+albedo_color = Color(1.000000, 0.682353, 0.152941, 1)
+
+[sub_resource type="BoxMesh" id="Box_18"]
+size = Vector3(3.1, 0.2, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_19"]
+albedo_color = Color(0.898039, 0.250980, 0.207843, 1)
+
+[sub_resource type="BoxMesh" id="Box_19"]
+size = Vector3(0.48, 0.22, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_20"]
+albedo_color = Color(1.000000, 0.945098, 0.800000, 1)
+
+[sub_resource type="BoxMesh" id="Box_20"]
+size = Vector3(0.24, 0.23, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_21"]
+albedo_color = Color(0.125490, 0.188235, 0.333333, 1)
+
+[sub_resource type="BoxMesh" id="Box_21"]
+size = Vector3(0.14, 0.7, 0.15)
+
+[sub_resource type="StandardMaterial3D" id="Mat_22"]
+albedo_color = Color(0.125490, 0.188235, 0.333333, 1)
+
+[sub_resource type="BoxMesh" id="Box_22"]
+size = Vector3(0.33, 0.56, 0.56)
+
+[sub_resource type="StandardMaterial3D" id="Mat_23"]
+albedo_color = Color(1.000000, 0.945098, 0.800000, 1)
+
+[sub_resource type="BoxMesh" id="Box_23"]
+size = Vector3(0.07, 0.26, 0.26)
+
+[sub_resource type="StandardMaterial3D" id="Mat_24"]
+albedo_color = Color(1.000000, 0.945098, 0.800000, 1)
+
+[sub_resource type="BoxMesh" id="Box_24"]
+size = Vector3(0.2, 0.22, 0.13)
+
+[node name="Flight" type="Node3D"]
+script = ExtResource("1_show")
+
+[node name="Hull_0" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0)
+material_override = SubResource("Mat_0")
+mesh = SubResource("Box_0")
+
+[node name="Stripe_1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.05, 0)
+material_override = SubResource("Mat_1")
+mesh = SubResource("Box_1")
+
+[node name="Tail_2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.11, -2)
+material_override = SubResource("Mat_2")
+mesh = SubResource("Box_2")
+
+[node name="Fin_3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.72, -2.36)
+material_override = SubResource("Mat_3")
+mesh = SubResource("Box_3")
+
+[node name="Stabilizer_4" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.42, -2.26)
+material_override = SubResource("Mat_4")
+mesh = SubResource("Box_4")
+
+[node name="Cockpit_5" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.5, 0.22)
+material_override = SubResource("Mat_5")
+mesh = SubResource("Box_5")
+
+[node name="Glass_6" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.74, 0.23)
+material_override = SubResource("Mat_6")
+mesh = SubResource("Box_6")
+
+[node name="Frame_7" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.75, 0.17)
+material_override = SubResource("Mat_7")
+mesh = SubResource("Box_7")
+
+[node name="Engine_8" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 1.72)
+material_override = SubResource("Mat_8")
+mesh = SubResource("Box_8")
+
+[node name="Hub_9" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 2.14)
+material_override = SubResource("Mat_9")
+mesh = SubResource("Box_9")
+
+[node name="Propeller_10" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 2.11)
+material_override = SubResource("Mat_10")
+mesh = SubResource("Box_10")
+
+[node name="Wing_11" type="MeshInstance3D" parent="."]
+position = Vector3(-2, 0, 0.18)
+material_override = SubResource("Mat_11")
+mesh = SubResource("Box_11")
+
+[node name="Tip_12" type="MeshInstance3D" parent="."]
+position = Vector3(-3.57, 0, 0.18)
+material_override = SubResource("Mat_12")
+mesh = SubResource("Box_12")
+
+[node name="Band_13" type="MeshInstance3D" parent="."]
+position = Vector3(-3.08, 0, 0.18)
+material_override = SubResource("Mat_13")
+mesh = SubResource("Box_13")
+
+[node name="Leg_14" type="MeshInstance3D" parent="."]
+position = Vector3(-0.57, -0.63, 0.71)
+material_override = SubResource("Mat_14")
+mesh = SubResource("Box_14")
+
+[node name="Wheel_15" type="MeshInstance3D" parent="."]
+position = Vector3(-0.65, -0.97, 0.71)
+material_override = SubResource("Mat_15")
+mesh = SubResource("Box_15")
+
+[node name="Cap_16" type="MeshInstance3D" parent="."]
+position = Vector3(-0.83, -0.97, 0.71)
+material_override = SubResource("Mat_16")
+mesh = SubResource("Box_16")
+
+[node name="Paint_17" type="MeshInstance3D" parent="."]
+position = Vector3(0, -1.39, 2.11)
+material_override = SubResource("Mat_17")
+mesh = SubResource("Box_17")
+
+[node name="Wing_18" type="MeshInstance3D" parent="."]
+position = Vector3(2, 0, 0.18)
+material_override = SubResource("Mat_18")
+mesh = SubResource("Box_18")
+
+[node name="Tip_19" type="MeshInstance3D" parent="."]
+position = Vector3(3.57, 0, 0.18)
+material_override = SubResource("Mat_19")
+mesh = SubResource("Box_19")
+
+[node name="Band_20" type="MeshInstance3D" parent="."]
+position = Vector3(3.08, 0, 0.18)
+material_override = SubResource("Mat_20")
+mesh = SubResource("Box_20")
+
+[node name="Leg_21" type="MeshInstance3D" parent="."]
+position = Vector3(0.57, -0.63, 0.71)
+material_override = SubResource("Mat_21")
+mesh = SubResource("Box_21")
+
+[node name="Wheel_22" type="MeshInstance3D" parent="."]
+position = Vector3(0.65, -0.97, 0.71)
+material_override = SubResource("Mat_22")
+mesh = SubResource("Box_22")
+
+[node name="Cap_23" type="MeshInstance3D" parent="."]
+position = Vector3(0.83, -0.97, 0.71)
+material_override = SubResource("Mat_23")
+mesh = SubResource("Box_23")
+
+[node name="Paint_24" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.39, 2.11)
+material_override = SubResource("Mat_24")
+mesh = SubResource("Box_24")
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(-5, 3.5, 8)
+rotation = Vector3(-0.355, -0.559, 0)
+fov = 45.0
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, -0.5, 0)
+light_energy = 1.6

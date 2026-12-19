@@ -1,0 +1,16 @@
+int frame(int yaw, int pitch, int roll);
+int main() {
+    int yaw = 34;
+    int t = 0;
+    int key = 0;
+    while (key >= 0) {
+        int bank = t % 120;
+        if (bank > 60) bank = 120 - bank;
+        key = frame(yaw, 15 + bank / 4, bank / 3 - 10);
+        if (key == 1) yaw = (yaw + 356) % 360;
+        else if (key == 2) yaw = (yaw + 4) % 360;
+        else yaw = (yaw + 1) % 360;
+        t = (t + 1) % 120;
+    }
+    return 0;
+}

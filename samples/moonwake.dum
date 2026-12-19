@@ -1,0 +1,18 @@
+// Moonwake: steer the sailboat, with a slow drift and a 64-tick swell.
+int frame(int drift, int lift, int tick);
+int main() {
+    int t = 0;
+    int x = 0;
+    int key = 0;
+    while (key >= 0) {
+        int swell = t % 64;
+        if (swell > 32) swell = 64 - swell;
+        int tide = t % 320;
+        if (tide > 160) tide = 320 - tide;
+        key = frame(x + tide / 5 - 16, swell / 4 - 4, t);
+        if (key == 1 && x > -84) x = x - 2;
+        if (key == 2 && x < 84) x = x + 2;
+        t = (t + 1) % 640;
+    }
+    return 0;
+}

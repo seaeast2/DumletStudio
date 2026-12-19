@@ -1,0 +1,1592 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://starcatch.gd" id="1_show"]
+
+[node name="Starcatch" type="Node2D"]
+script = ExtResource("1_show")
+
+[node name="Night_1" type="Polygon2D" parent="."]
+color = Color(0.066667, 0.054902, 0.196078, 1)
+polygon = PackedVector2Array(0, 0, 320, 0, 320, 17, 0, 17)
+
+[node name="Night_2" type="Polygon2D" parent="."]
+color = Color(0.082353, 0.086275, 0.254902, 1)
+polygon = PackedVector2Array(0, 17, 320, 17, 320, 34, 0, 34)
+
+[node name="Night_3" type="Polygon2D" parent="."]
+color = Color(0.101961, 0.129412, 0.321569, 1)
+polygon = PackedVector2Array(0, 34, 320, 34, 320, 51, 0, 51)
+
+[node name="Night_4" type="Polygon2D" parent="."]
+color = Color(0.125490, 0.160784, 0.388235, 1)
+polygon = PackedVector2Array(0, 51, 320, 51, 320, 68, 0, 68)
+
+[node name="Night_5" type="Polygon2D" parent="."]
+color = Color(0.145098, 0.203922, 0.447059, 1)
+polygon = PackedVector2Array(0, 68, 320, 68, 320, 85, 0, 85)
+
+[node name="Night_6" type="Polygon2D" parent="."]
+color = Color(0.164706, 0.258824, 0.509804, 1)
+polygon = PackedVector2Array(0, 85, 320, 85, 320, 102, 0, 102)
+
+[node name="Night_7" type="Polygon2D" parent="."]
+color = Color(0.215686, 0.345098, 0.592157, 1)
+polygon = PackedVector2Array(0, 102, 320, 102, 320, 119, 0, 119)
+
+[node name="Night_8" type="Polygon2D" parent="."]
+color = Color(0.278431, 0.466667, 0.666667, 1)
+polygon = PackedVector2Array(0, 119, 320, 119, 320, 136, 0, 136)
+
+[node name="Night_9" type="Polygon2D" parent="."]
+color = Color(0.345098, 0.611765, 0.737255, 1)
+polygon = PackedVector2Array(0, 136, 320, 136, 320, 153, 0, 153)
+
+[node name="Night_10" type="Polygon2D" parent="."]
+color = Color(0.513725, 0.749020, 0.807843, 1)
+polygon = PackedVector2Array(0, 153, 320, 153, 320, 170, 0, 170)
+
+[node name="Night_11" type="Polygon2D" parent="."]
+color = Color(0.749020, 0.835294, 0.921569, 1)
+polygon = PackedVector2Array(0, 170, 320, 170, 320, 187, 0, 187)
+
+[node name="Aurora_12" type="Polygon2D" parent="."]
+color = Color(0.156863, 0.207843, 0.411765, 1)
+polygon = PackedVector2Array(-12, 68, 4, 74, 20, 78, 36, 80, 52, 79, 68, 77, 84, 76, 100, 74, 116, 74, 132, 73, 148, 73, 164, 71, 180, 68, 196, 62, 212, 55, 228, 48, 244, 42, 260, 38, 276, 38, 292, 41, 308, 49, 324, 59, 340, 70, 340, 83, 324, 72, 308, 62, 292, 54, 276, 51, 260, 51, 244, 55, 228, 61, 212, 68, 196, 75, 180, 81, 164, 84, 148, 86, 132, 86, 116, 87, 100, 87, 84, 89, 68, 90, 52, 92, 36, 93, 20, 91, 4, 87, -12, 81)
+metadata/motion = 2
+
+[node name="Aurora_13" type="Polygon2D" parent="."]
+color = Color(0.133333, 0.341176, 0.486275, 1)
+polygon = PackedVector2Array(-12, 73, 4, 79, 20, 83, 36, 85, 52, 84, 68, 82, 84, 81, 100, 79, 116, 79, 132, 78, 148, 78, 164, 76, 180, 73, 196, 67, 212, 60, 228, 53, 244, 47, 260, 43, 276, 43, 292, 46, 308, 54, 324, 64, 340, 75, 340, 86, 324, 75, 308, 65, 292, 57, 276, 54, 260, 54, 244, 58, 228, 64, 212, 71, 196, 78, 180, 84, 164, 87, 148, 89, 132, 89, 116, 90, 100, 90, 84, 92, 68, 93, 52, 95, 36, 96, 20, 94, 4, 90, -12, 84)
+metadata/motion = 2
+
+[node name="Aurora_14" type="Polygon2D" parent="."]
+color = Color(0.152941, 0.482353, 0.564706, 1)
+polygon = PackedVector2Array(-12, 78, 4, 84, 20, 88, 36, 90, 52, 89, 68, 87, 84, 86, 100, 84, 116, 84, 132, 83, 148, 83, 164, 81, 180, 78, 196, 72, 212, 65, 228, 58, 244, 52, 260, 48, 276, 48, 292, 51, 308, 59, 324, 69, 340, 80, 340, 89, 324, 78, 308, 68, 292, 60, 276, 57, 260, 57, 244, 61, 228, 67, 212, 74, 196, 81, 180, 87, 164, 90, 148, 92, 132, 92, 116, 93, 100, 93, 84, 95, 68, 96, 52, 98, 36, 99, 20, 97, 4, 93, -12, 87)
+metadata/motion = 2
+
+[node name="Aurora_15" type="Polygon2D" parent="."]
+color = Color(0.196078, 0.635294, 0.647059, 1)
+polygon = PackedVector2Array(-12, 83, 4, 89, 20, 93, 36, 95, 52, 94, 68, 92, 84, 91, 100, 89, 116, 89, 132, 88, 148, 88, 164, 86, 180, 83, 196, 77, 212, 70, 228, 63, 244, 57, 260, 53, 276, 53, 292, 56, 308, 64, 324, 74, 340, 85, 340, 92, 324, 81, 308, 71, 292, 63, 276, 60, 260, 60, 244, 64, 228, 70, 212, 77, 196, 84, 180, 90, 164, 93, 148, 95, 132, 95, 116, 96, 100, 96, 84, 98, 68, 99, 52, 101, 36, 102, 20, 100, 4, 96, -12, 90)
+metadata/motion = 2
+
+[node name="Aurora_16" type="Polygon2D" parent="."]
+color = Color(0.400000, 0.839216, 0.733333, 1)
+polygon = PackedVector2Array(-12, 88, 4, 94, 20, 98, 36, 100, 52, 99, 68, 97, 84, 96, 100, 94, 116, 94, 132, 93, 148, 93, 164, 91, 180, 88, 196, 82, 212, 75, 228, 68, 244, 62, 260, 58, 276, 58, 292, 61, 308, 69, 324, 79, 340, 90, 340, 95, 324, 84, 308, 74, 292, 66, 276, 63, 260, 63, 244, 67, 228, 73, 212, 80, 196, 87, 180, 93, 164, 96, 148, 98, 132, 98, 116, 99, 100, 99, 84, 101, 68, 102, 52, 104, 36, 105, 20, 103, 4, 99, -12, 93)
+metadata/motion = 2
+
+[node name="Spark_17" type="Polygon2D" parent="."]
+color = Color(0.870588, 0.956863, 1.000000, 1)
+polygon = PackedVector2Array(30, 40, 32, 39, 33, 36, 34, 39, 36, 40, 34, 41, 33, 44, 32, 41)
+
+[node name="Snow_18" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(1, 19, 2, 19, 2, 20, 1, 20)
+metadata/motion = 2
+
+[node name="Snow_19" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(102, 114, 103, 114, 103, 115, 102, 115)
+metadata/motion = 2
+
+[node name="Snow_20" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(123, 28, 124, 28, 124, 29, 123, 29)
+metadata/motion = 2
+
+[node name="Snow_21" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(119, 95, 120, 95, 120, 96, 119, 96)
+metadata/motion = 2
+
+[node name="Snow_22" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(255, 9, 256, 9, 256, 10, 255, 10)
+metadata/motion = 2
+
+[node name="Snow_23" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(94, 108, 95, 108, 95, 109, 94, 109)
+metadata/motion = 2
+
+[node name="Snow_24" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(136, 54, 137, 54, 137, 55, 136, 55)
+metadata/motion = 2
+
+[node name="Snow_25" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(3, 71, 4, 71, 4, 72, 3, 72)
+metadata/motion = 2
+
+[node name="Snow_26" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(113, 17, 114, 17, 114, 18, 113, 18)
+metadata/motion = 2
+
+[node name="Snow_27" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(316, 81, 317, 81, 317, 82, 316, 82)
+metadata/motion = 2
+
+[node name="Spark_28" type="Polygon2D" parent="."]
+color = Color(0.870588, 0.956863, 1.000000, 1)
+polygon = PackedVector2Array(10, 76, 12, 75, 13, 72, 14, 75, 16, 76, 14, 77, 13, 80, 12, 77)
+
+[node name="Snow_29" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(306, 97, 307, 97, 307, 98, 306, 98)
+metadata/motion = 2
+
+[node name="Snow_30" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(45, 42, 46, 42, 46, 43, 45, 43)
+metadata/motion = 2
+
+[node name="Snow_31" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(12, 35, 13, 35, 13, 36, 12, 36)
+metadata/motion = 2
+
+[node name="Snow_32" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(2, 33, 3, 33, 3, 34, 2, 34)
+metadata/motion = 2
+
+[node name="Snow_33" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(260, 23, 261, 23, 261, 24, 260, 24)
+metadata/motion = 2
+
+[node name="Snow_34" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(82, 17, 83, 17, 83, 18, 82, 18)
+metadata/motion = 2
+
+[node name="Snow_35" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(33, 103, 34, 103, 34, 104, 33, 104)
+metadata/motion = 2
+
+[node name="Snow_36" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(236, 52, 237, 52, 237, 53, 236, 53)
+metadata/motion = 2
+
+[node name="Snow_37" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(197, 88, 198, 88, 198, 89, 197, 89)
+metadata/motion = 2
+
+[node name="Snow_38" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(83, 109, 84, 109, 84, 110, 83, 110)
+metadata/motion = 2
+
+[node name="Spark_39" type="Polygon2D" parent="."]
+color = Color(0.870588, 0.956863, 1.000000, 1)
+polygon = PackedVector2Array(222, 115, 224, 114, 225, 111, 226, 114, 228, 115, 226, 116, 225, 119, 224, 116)
+
+[node name="Snow_40" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(271, 94, 272, 94, 272, 95, 271, 95)
+metadata/motion = 2
+
+[node name="Snow_41" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(214, 25, 215, 25, 215, 26, 214, 26)
+metadata/motion = 2
+
+[node name="Snow_42" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(186, 57, 187, 57, 187, 58, 186, 58)
+metadata/motion = 2
+
+[node name="Snow_43" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(116, 42, 117, 42, 117, 43, 116, 43)
+metadata/motion = 2
+
+[node name="Snow_44" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(24, 101, 25, 101, 25, 102, 24, 102)
+metadata/motion = 2
+
+[node name="Snow_45" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(257, 25, 258, 25, 258, 26, 257, 26)
+metadata/motion = 2
+
+[node name="Snow_46" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(280, 107, 281, 107, 281, 108, 280, 108)
+metadata/motion = 2
+
+[node name="Snow_47" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(180, 65, 181, 65, 181, 66, 180, 66)
+metadata/motion = 2
+
+[node name="Snow_48" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(53, 72, 54, 72, 54, 73, 53, 73)
+metadata/motion = 2
+
+[node name="Snow_49" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(131, 122, 132, 122, 132, 123, 131, 123)
+metadata/motion = 2
+
+[node name="Spark_50" type="Polygon2D" parent="."]
+color = Color(0.870588, 0.956863, 1.000000, 1)
+polygon = PackedVector2Array(38, 109, 40, 108, 41, 105, 42, 108, 44, 109, 42, 110, 41, 113, 40, 110)
+
+[node name="Snow_51" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(15, 8, 16, 8, 16, 9, 15, 9)
+metadata/motion = 2
+
+[node name="Snow_52" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(176, 55, 177, 55, 177, 56, 176, 56)
+metadata/motion = 2
+
+[node name="Snow_53" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(290, 93, 291, 93, 291, 94, 290, 94)
+metadata/motion = 2
+
+[node name="Snow_54" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(286, 70, 287, 70, 287, 71, 286, 71)
+metadata/motion = 2
+
+[node name="Snow_55" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(50, 85, 51, 85, 51, 86, 50, 86)
+metadata/motion = 2
+
+[node name="Snow_56" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(27, 53, 28, 53, 28, 54, 27, 54)
+metadata/motion = 2
+
+[node name="Snow_57" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(41, 105, 42, 105, 42, 106, 41, 106)
+metadata/motion = 2
+
+[node name="Snow_58" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(156, 32, 157, 32, 157, 33, 156, 33)
+metadata/motion = 2
+
+[node name="Snow_59" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(77, 72, 78, 72, 78, 73, 77, 73)
+metadata/motion = 2
+
+[node name="Snow_60" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(190, 41, 191, 41, 191, 42, 190, 42)
+metadata/motion = 2
+
+[node name="Spark_61" type="Polygon2D" parent="."]
+color = Color(0.870588, 0.956863, 1.000000, 1)
+polygon = PackedVector2Array(49, 45, 51, 44, 52, 41, 53, 44, 55, 45, 53, 46, 52, 49, 51, 46)
+
+[node name="Snow_62" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(175, 4, 176, 4, 176, 5, 175, 5)
+metadata/motion = 2
+
+[node name="Snow_63" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(20, 78, 21, 78, 21, 79, 20, 79)
+metadata/motion = 2
+
+[node name="Snow_64" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(109, 2, 110, 2, 110, 3, 109, 3)
+metadata/motion = 2
+
+[node name="Snow_65" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(156, 12, 157, 12, 157, 13, 156, 13)
+metadata/motion = 2
+
+[node name="Snow_66" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(69, 116, 70, 116, 70, 117, 69, 117)
+metadata/motion = 2
+
+[node name="Snow_67" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(199, 35, 200, 35, 200, 36, 199, 36)
+metadata/motion = 2
+
+[node name="Snow_68" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(299, 124, 300, 124, 300, 125, 299, 125)
+metadata/motion = 2
+
+[node name="Snow_69" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(96, 115, 97, 115, 97, 116, 96, 116)
+metadata/motion = 2
+
+[node name="Snow_70" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(15, 107, 16, 107, 16, 108, 15, 108)
+metadata/motion = 2
+
+[node name="Snow_71" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(77, 42, 78, 42, 78, 43, 77, 43)
+metadata/motion = 2
+
+[node name="Spark_72" type="Polygon2D" parent="."]
+color = Color(0.870588, 0.956863, 1.000000, 1)
+polygon = PackedVector2Array(117, 49, 119, 48, 120, 45, 121, 48, 123, 49, 121, 50, 120, 53, 119, 50)
+
+[node name="Snow_73" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(272, 37, 273, 37, 273, 38, 272, 38)
+metadata/motion = 2
+
+[node name="Snow_74" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(60, 50, 61, 50, 61, 51, 60, 51)
+metadata/motion = 2
+
+[node name="Snow_75" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(140, 2, 141, 2, 141, 3, 140, 3)
+metadata/motion = 2
+
+[node name="Snow_76" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(57, 58, 58, 58, 58, 59, 57, 59)
+metadata/motion = 2
+
+[node name="Snow_77" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(36, 115, 37, 115, 37, 116, 36, 116)
+metadata/motion = 2
+
+[node name="Snow_78" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(275, 78, 276, 78, 276, 79, 275, 79)
+metadata/motion = 2
+
+[node name="Snow_79" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(306, 21, 307, 21, 307, 22, 306, 22)
+metadata/motion = 2
+
+[node name="Snow_80" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(227, 2, 228, 2, 228, 3, 227, 3)
+metadata/motion = 2
+
+[node name="Snow_81" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(127, 46, 128, 46, 128, 47, 127, 47)
+metadata/motion = 2
+
+[node name="Snow_82" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(116, 103, 117, 103, 117, 104, 116, 104)
+metadata/motion = 2
+
+[node name="Spark_83" type="Polygon2D" parent="."]
+color = Color(0.870588, 0.956863, 1.000000, 1)
+polygon = PackedVector2Array(269, 77, 271, 76, 272, 73, 273, 76, 275, 77, 273, 78, 272, 81, 271, 78)
+
+[node name="Snow_84" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(206, 65, 207, 65, 207, 66, 206, 66)
+metadata/motion = 2
+
+[node name="Snow_85" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(188, 2, 189, 2, 189, 3, 188, 3)
+metadata/motion = 2
+
+[node name="Snow_86" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(41, 9, 42, 9, 42, 10, 41, 10)
+metadata/motion = 2
+
+[node name="Snow_87" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(67, 48, 68, 48, 68, 49, 67, 49)
+metadata/motion = 2
+
+[node name="Snow_88" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(254, 114, 255, 114, 255, 115, 254, 115)
+metadata/motion = 2
+
+[node name="Snow_89" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(252, 82, 253, 82, 253, 83, 252, 83)
+metadata/motion = 2
+
+[node name="Snow_90" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(256, 77, 257, 77, 257, 78, 256, 78)
+metadata/motion = 2
+
+[node name="Snow_91" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(230, 42, 231, 42, 231, 43, 230, 43)
+metadata/motion = 2
+
+[node name="Snow_92" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(225, 3, 226, 3, 226, 4, 225, 4)
+metadata/motion = 2
+
+[node name="Snow_93" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(105, 17, 106, 17, 106, 18, 105, 18)
+metadata/motion = 2
+
+[node name="Spark_94" type="Polygon2D" parent="."]
+color = Color(0.870588, 0.956863, 1.000000, 1)
+polygon = PackedVector2Array(48, 29, 50, 28, 51, 25, 52, 28, 54, 29, 52, 30, 51, 33, 50, 30)
+
+[node name="Snow_95" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(29, 104, 30, 104, 30, 105, 29, 105)
+metadata/motion = 2
+
+[node name="Snow_96" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(283, 73, 284, 73, 284, 74, 283, 74)
+metadata/motion = 2
+
+[node name="Snow_97" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(292, 68, 293, 68, 293, 69, 292, 69)
+metadata/motion = 2
+
+[node name="Snow_98" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(43, 30, 44, 30, 44, 31, 43, 31)
+metadata/motion = 2
+
+[node name="Snow_99" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(311, 100, 312, 100, 312, 101, 311, 101)
+metadata/motion = 2
+
+[node name="Snow_100" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(58, 74, 59, 74, 59, 75, 58, 75)
+metadata/motion = 2
+
+[node name="Snow_101" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(226, 74, 227, 74, 227, 75, 226, 75)
+metadata/motion = 2
+
+[node name="Snow_102" type="Polygon2D" parent="."]
+color = Color(0.666667, 0.858824, 0.929412, 1)
+polygon = PackedVector2Array(265, 126, 266, 126, 266, 127, 265, 127)
+metadata/motion = 2
+
+[node name="Moon_103" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.976471, 0.874510, 1)
+polygon = PackedVector2Array(282, 49, 281, 54, 280, 58, 277, 62, 273, 65, 269, 66, 264, 67, 259, 66, 255, 65, 251, 62, 248, 58, 247, 54, 246, 49, 247, 44, 248, 40, 251, 36, 255, 33, 259, 32, 264, 31, 269, 32, 273, 33, 277, 36, 280, 40, 281, 44)
+
+[node name="Moon_104" type="Polygon2D" parent="."]
+color = Color(0.101961, 0.129412, 0.321569, 1)
+polygon = PackedVector2Array(287, 44, 286, 48, 285, 52, 282, 55, 279, 58, 275, 59, 271, 60, 267, 59, 263, 58, 260, 55, 257, 52, 256, 48, 255, 44, 256, 40, 257, 36, 260, 33, 263, 30, 267, 29, 271, 28, 275, 29, 279, 30, 282, 33, 285, 36, 286, 40)
+
+[node name="Peak_105" type="Polygon2D" parent="."]
+color = Color(0.274510, 0.341176, 0.600000, 1)
+polygon = PackedVector2Array(-96, 188, -10, 106, 76, 188)
+
+[node name="Snow_106" type="Polygon2D" parent="."]
+color = Color(0.850980, 0.929412, 1.000000, 1)
+polygon = PackedVector2Array(-34, 130, -10, 106, 22, 136, 3, 128, -5, 132, -13, 121, -18, 128, -23, 124)
+
+[node name="Shade_107" type="Polygon2D" parent="."]
+color = Color(0.207843, 0.239216, 0.478431, 1)
+polygon = PackedVector2Array(-10, 106, 76, 188, 12, 188, -3, 134, 5, 133)
+
+[node name="Peak_108" type="Polygon2D" parent="."]
+color = Color(0.274510, 0.341176, 0.600000, 1)
+polygon = PackedVector2Array(-15, 188, 80, 126, 175, 188)
+
+[node name="Snow_109" type="Polygon2D" parent="."]
+color = Color(0.850980, 0.929412, 1.000000, 1)
+polygon = PackedVector2Array(56, 150, 80, 126, 112, 156, 93, 148, 85, 152, 77, 141, 72, 148, 67, 144)
+
+[node name="Shade_110" type="Polygon2D" parent="."]
+color = Color(0.207843, 0.239216, 0.478431, 1)
+polygon = PackedVector2Array(80, 126, 175, 188, 102, 188, 87, 154, 95, 153)
+
+[node name="Peak_111" type="Polygon2D" parent="."]
+color = Color(0.274510, 0.341176, 0.600000, 1)
+polygon = PackedVector2Array(108, 188, 189, 112, 270, 188)
+
+[node name="Snow_112" type="Polygon2D" parent="."]
+color = Color(0.850980, 0.929412, 1.000000, 1)
+polygon = PackedVector2Array(165, 136, 189, 112, 221, 142, 202, 134, 194, 138, 186, 127, 181, 134, 176, 130)
+
+[node name="Shade_113" type="Polygon2D" parent="."]
+color = Color(0.207843, 0.239216, 0.478431, 1)
+polygon = PackedVector2Array(189, 112, 270, 188, 211, 188, 196, 140, 204, 139)
+
+[node name="Peak_114" type="Polygon2D" parent="."]
+color = Color(0.274510, 0.341176, 0.600000, 1)
+polygon = PackedVector2Array(215, 188, 301, 98, 387, 188)
+
+[node name="Snow_115" type="Polygon2D" parent="."]
+color = Color(0.850980, 0.929412, 1.000000, 1)
+polygon = PackedVector2Array(277, 122, 301, 98, 333, 128, 314, 120, 306, 124, 298, 113, 293, 120, 288, 116)
+
+[node name="Shade_116" type="Polygon2D" parent="."]
+color = Color(0.207843, 0.239216, 0.478431, 1)
+polygon = PackedVector2Array(301, 98, 387, 188, 323, 188, 308, 126, 316, 125)
+
+[node name="Ridge_117" type="Polygon2D" parent="."]
+color = Color(0.125490, 0.172549, 0.380392, 1)
+polygon = PackedVector2Array(0, 128, 72, 161, 145, 145, 202, 162, 281, 135, 320, 153, 320, 206, 0, 206)
+
+[node name="Chimney_118" type="Polygon2D" parent="."]
+color = Color(0.168627, 0.125490, 0.270588, 1)
+polygon = PackedVector2Array(52, 144, 56, 144, 56, 158, 52, 158)
+
+[node name="House_119" type="Polygon2D" parent="."]
+color = Color(0.419608, 0.239216, 0.411765, 1)
+polygon = PackedVector2Array(48, 158, 74, 158, 74, 178, 48, 178)
+
+[node name="Roof_120" type="Polygon2D" parent="."]
+color = Color(0.200000, 0.125490, 0.262745, 1)
+polygon = PackedVector2Array(42, 161, 61, 145, 80, 161)
+
+[node name="Snow_121" type="Polygon2D" parent="."]
+color = Color(0.827451, 0.929412, 1.000000, 1)
+polygon = PackedVector2Array(41, 161, 61, 143, 81, 161, 75, 161, 61, 149, 47, 161)
+
+[node name="Light_122" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.741176, 0.415686, 1)
+polygon = PackedVector2Array(52, 163, 58, 163, 58, 171, 52, 171)
+
+[node name="Light_123" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.741176, 0.415686, 1)
+polygon = PackedVector2Array(64, 163, 70, 163, 70, 171, 64, 171)
+
+[node name="Chimney_124" type="Polygon2D" parent="."]
+color = Color(0.168627, 0.125490, 0.270588, 1)
+polygon = PackedVector2Array(79, 137, 83, 137, 83, 151, 79, 151)
+
+[node name="House_125" type="Polygon2D" parent="."]
+color = Color(0.419608, 0.239216, 0.411765, 1)
+polygon = PackedVector2Array(75, 151, 101, 151, 101, 171, 75, 171)
+
+[node name="Roof_126" type="Polygon2D" parent="."]
+color = Color(0.200000, 0.125490, 0.262745, 1)
+polygon = PackedVector2Array(69, 154, 88, 138, 107, 154)
+
+[node name="Snow_127" type="Polygon2D" parent="."]
+color = Color(0.827451, 0.929412, 1.000000, 1)
+polygon = PackedVector2Array(68, 154, 88, 136, 108, 154, 102, 154, 88, 142, 74, 154)
+
+[node name="Light_128" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.741176, 0.415686, 1)
+polygon = PackedVector2Array(79, 156, 85, 156, 85, 164, 79, 164)
+
+[node name="Light_129" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.741176, 0.415686, 1)
+polygon = PackedVector2Array(91, 156, 97, 156, 97, 164, 91, 164)
+
+[node name="Chimney_130" type="Polygon2D" parent="."]
+color = Color(0.168627, 0.125490, 0.270588, 1)
+polygon = PackedVector2Array(257, 143, 261, 143, 261, 157, 257, 157)
+
+[node name="House_131" type="Polygon2D" parent="."]
+color = Color(0.419608, 0.239216, 0.411765, 1)
+polygon = PackedVector2Array(253, 157, 279, 157, 279, 177, 253, 177)
+
+[node name="Roof_132" type="Polygon2D" parent="."]
+color = Color(0.200000, 0.125490, 0.262745, 1)
+polygon = PackedVector2Array(247, 160, 266, 144, 285, 160)
+
+[node name="Snow_133" type="Polygon2D" parent="."]
+color = Color(0.827451, 0.929412, 1.000000, 1)
+polygon = PackedVector2Array(246, 160, 266, 142, 286, 160, 280, 160, 266, 148, 252, 160)
+
+[node name="Light_134" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.741176, 0.415686, 1)
+polygon = PackedVector2Array(257, 162, 263, 162, 263, 170, 257, 170)
+
+[node name="Light_135" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.741176, 0.415686, 1)
+polygon = PackedVector2Array(269, 162, 275, 162, 275, 170, 269, 170)
+
+[node name="Pine_136" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(-5, 155, 0, 138, 5, 155)
+
+[node name="Pine_137" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(-9, 162, 0, 145, 9, 162)
+
+[node name="Pine_138" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(-13, 169, 0, 152, 13, 169)
+
+[node name="Pine_139" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(6, 159, 11, 140, 16, 159)
+
+[node name="Frost_140" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(6, 159, 11, 140, 12, 146, 9, 150)
+
+[node name="Pine_141" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(2, 166, 11, 147, 20, 166)
+
+[node name="Frost_142" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(2, 166, 11, 147, 12, 153, 9, 157)
+
+[node name="Pine_143" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(-2, 174, 11, 155, 24, 174)
+
+[node name="Frost_144" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(-2, 174, 11, 155, 12, 161, 9, 165)
+
+[node name="Pine_145" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(17, 165, 22, 142, 27, 165)
+
+[node name="Pine_146" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(13, 174, 22, 151, 31, 174)
+
+[node name="Pine_147" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(9, 183, 22, 160, 35, 183)
+
+[node name="Pine_148" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(28, 157, 33, 129, 38, 157)
+
+[node name="Frost_149" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(28, 157, 33, 129, 34, 135, 31, 139)
+
+[node name="Pine_150" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(24, 168, 33, 140, 42, 168)
+
+[node name="Frost_151" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(24, 168, 33, 140, 34, 146, 31, 150)
+
+[node name="Pine_152" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(20, 179, 33, 151, 46, 179)
+
+[node name="Frost_153" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(20, 179, 33, 151, 34, 157, 31, 161)
+
+[node name="Pine_154" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(39, 169, 44, 149, 49, 169)
+
+[node name="Pine_155" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(35, 177, 44, 157, 53, 177)
+
+[node name="Pine_156" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(31, 185, 44, 165, 57, 185)
+
+[node name="Pine_157" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(50, 164, 55, 152, 60, 164)
+
+[node name="Frost_158" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(50, 164, 55, 152, 56, 158, 53, 162)
+
+[node name="Pine_159" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(46, 169, 55, 157, 64, 169)
+
+[node name="Frost_160" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(46, 169, 55, 157, 56, 163, 53, 167)
+
+[node name="Pine_161" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(42, 174, 55, 162, 68, 174)
+
+[node name="Frost_162" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(42, 174, 55, 162, 56, 168, 53, 172)
+
+[node name="Pine_163" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(61, 177, 66, 163, 71, 177)
+
+[node name="Pine_164" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(57, 182, 66, 168, 75, 182)
+
+[node name="Pine_165" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(53, 188, 66, 174, 79, 188)
+
+[node name="Pine_166" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(72, 178, 77, 167, 82, 178)
+
+[node name="Frost_167" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(72, 178, 77, 167, 78, 173, 75, 177)
+
+[node name="Pine_168" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(68, 182, 77, 171, 86, 182)
+
+[node name="Frost_169" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(68, 182, 77, 171, 78, 177, 75, 181)
+
+[node name="Pine_170" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(64, 187, 77, 176, 90, 187)
+
+[node name="Frost_171" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(64, 187, 77, 176, 78, 182, 75, 186)
+
+[node name="Pine_172" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(83, 163, 88, 150, 93, 163)
+
+[node name="Pine_173" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(79, 168, 88, 155, 97, 168)
+
+[node name="Pine_174" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(75, 173, 88, 160, 101, 173)
+
+[node name="Pine_175" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(94, 159, 99, 141, 104, 159)
+
+[node name="Frost_176" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(94, 159, 99, 141, 100, 147, 97, 151)
+
+[node name="Pine_177" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(90, 166, 99, 148, 108, 166)
+
+[node name="Frost_178" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(90, 166, 99, 148, 100, 154, 97, 158)
+
+[node name="Pine_179" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(86, 173, 99, 155, 112, 173)
+
+[node name="Frost_180" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(86, 173, 99, 155, 100, 161, 97, 165)
+
+[node name="Pine_181" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(105, 155, 110, 137, 115, 155)
+
+[node name="Pine_182" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(101, 162, 110, 144, 119, 162)
+
+[node name="Pine_183" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(97, 169, 110, 151, 123, 169)
+
+[node name="Pine_184" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(116, 153, 121, 134, 126, 153)
+
+[node name="Frost_185" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(116, 153, 121, 134, 122, 140, 119, 144)
+
+[node name="Pine_186" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(112, 160, 121, 141, 130, 160)
+
+[node name="Frost_187" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(112, 160, 121, 141, 122, 147, 119, 151)
+
+[node name="Pine_188" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(108, 168, 121, 149, 134, 168)
+
+[node name="Frost_189" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(108, 168, 121, 149, 122, 155, 119, 159)
+
+[node name="Pine_190" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(127, 178, 132, 170, 137, 178)
+
+[node name="Pine_191" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(123, 181, 132, 173, 141, 181)
+
+[node name="Pine_192" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(119, 184, 132, 176, 145, 184)
+
+[node name="Pine_193" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(138, 161, 143, 144, 148, 161)
+
+[node name="Frost_194" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(138, 161, 143, 144, 144, 150, 141, 154)
+
+[node name="Pine_195" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(134, 168, 143, 151, 152, 168)
+
+[node name="Frost_196" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(134, 168, 143, 151, 144, 157, 141, 161)
+
+[node name="Pine_197" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(130, 175, 143, 158, 156, 175)
+
+[node name="Frost_198" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(130, 175, 143, 158, 144, 164, 141, 168)
+
+[node name="Pine_199" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(149, 177, 154, 168, 159, 177)
+
+[node name="Pine_200" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(145, 180, 154, 171, 163, 180)
+
+[node name="Pine_201" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(141, 184, 154, 175, 167, 184)
+
+[node name="Pine_202" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(160, 180, 165, 170, 170, 180)
+
+[node name="Frost_203" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(160, 180, 165, 170, 166, 176, 163, 180)
+
+[node name="Pine_204" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(156, 184, 165, 174, 174, 184)
+
+[node name="Frost_205" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(156, 184, 165, 174, 166, 180, 163, 184)
+
+[node name="Pine_206" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(152, 188, 165, 178, 178, 188)
+
+[node name="Frost_207" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(152, 188, 165, 178, 166, 184, 163, 188)
+
+[node name="Pine_208" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(171, 157, 176, 137, 181, 157)
+
+[node name="Pine_209" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(167, 165, 176, 145, 185, 165)
+
+[node name="Pine_210" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(163, 173, 176, 153, 189, 173)
+
+[node name="Pine_211" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(182, 154, 187, 134, 192, 154)
+
+[node name="Frost_212" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(182, 154, 187, 134, 188, 140, 185, 144)
+
+[node name="Pine_213" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(178, 162, 187, 142, 196, 162)
+
+[node name="Frost_214" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(178, 162, 187, 142, 188, 148, 185, 152)
+
+[node name="Pine_215" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(174, 170, 187, 150, 200, 170)
+
+[node name="Frost_216" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(174, 170, 187, 150, 188, 156, 185, 160)
+
+[node name="Pine_217" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(193, 166, 198, 150, 203, 166)
+
+[node name="Pine_218" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(189, 172, 198, 156, 207, 172)
+
+[node name="Pine_219" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(185, 178, 198, 162, 211, 178)
+
+[node name="Pine_220" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(204, 174, 209, 162, 214, 174)
+
+[node name="Frost_221" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(204, 174, 209, 162, 210, 168, 207, 172)
+
+[node name="Pine_222" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(200, 178, 209, 166, 218, 178)
+
+[node name="Frost_223" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(200, 178, 209, 166, 210, 172, 207, 176)
+
+[node name="Pine_224" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(196, 183, 209, 171, 222, 183)
+
+[node name="Frost_225" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(196, 183, 209, 171, 210, 177, 207, 181)
+
+[node name="Pine_226" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(215, 173, 220, 163, 225, 173)
+
+[node name="Pine_227" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(211, 177, 220, 167, 229, 177)
+
+[node name="Pine_228" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(207, 181, 220, 171, 233, 181)
+
+[node name="Pine_229" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(226, 167, 231, 147, 236, 167)
+
+[node name="Frost_230" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(226, 167, 231, 147, 232, 153, 229, 157)
+
+[node name="Pine_231" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(222, 175, 231, 155, 240, 175)
+
+[node name="Frost_232" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(222, 175, 231, 155, 232, 161, 229, 165)
+
+[node name="Pine_233" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(218, 183, 231, 163, 244, 183)
+
+[node name="Frost_234" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(218, 183, 231, 163, 232, 169, 229, 173)
+
+[node name="Pine_235" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(237, 170, 242, 162, 247, 170)
+
+[node name="Pine_236" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(233, 173, 242, 165, 251, 173)
+
+[node name="Pine_237" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(229, 176, 242, 168, 255, 176)
+
+[node name="Pine_238" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(248, 160, 253, 146, 258, 160)
+
+[node name="Frost_239" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(248, 160, 253, 146, 254, 152, 251, 156)
+
+[node name="Pine_240" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(244, 165, 253, 151, 262, 165)
+
+[node name="Frost_241" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(244, 165, 253, 151, 254, 157, 251, 161)
+
+[node name="Pine_242" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(240, 171, 253, 157, 266, 171)
+
+[node name="Frost_243" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(240, 171, 253, 157, 254, 163, 251, 167)
+
+[node name="Pine_244" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(259, 160, 264, 144, 269, 160)
+
+[node name="Pine_245" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(255, 166, 264, 150, 273, 166)
+
+[node name="Pine_246" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(251, 173, 264, 157, 277, 173)
+
+[node name="Pine_247" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(270, 157, 275, 139, 280, 157)
+
+[node name="Frost_248" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(270, 157, 275, 139, 276, 145, 273, 149)
+
+[node name="Pine_249" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(266, 164, 275, 146, 284, 164)
+
+[node name="Frost_250" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(266, 164, 275, 146, 276, 152, 273, 156)
+
+[node name="Pine_251" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(262, 171, 275, 153, 288, 171)
+
+[node name="Frost_252" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(262, 171, 275, 153, 276, 159, 273, 163)
+
+[node name="Pine_253" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(281, 162, 286, 133, 291, 162)
+
+[node name="Pine_254" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(277, 173, 286, 144, 295, 173)
+
+[node name="Pine_255" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(273, 185, 286, 156, 299, 185)
+
+[node name="Pine_256" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(292, 143, 297, 111, 302, 143)
+
+[node name="Frost_257" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(292, 143, 297, 111, 298, 117, 295, 121)
+
+[node name="Pine_258" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(288, 156, 297, 124, 306, 156)
+
+[node name="Frost_259" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(288, 156, 297, 124, 298, 130, 295, 134)
+
+[node name="Pine_260" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(284, 169, 297, 137, 310, 169)
+
+[node name="Frost_261" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(284, 169, 297, 137, 298, 143, 295, 147)
+
+[node name="Pine_262" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(303, 166, 308, 148, 313, 166)
+
+[node name="Pine_263" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(299, 173, 308, 155, 317, 173)
+
+[node name="Pine_264" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(295, 180, 308, 162, 321, 180)
+
+[node name="Pine_265" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(314, 153, 319, 120, 324, 153)
+
+[node name="Frost_266" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(314, 153, 319, 120, 320, 126, 317, 130)
+
+[node name="Pine_267" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(310, 166, 319, 133, 328, 166)
+
+[node name="Frost_268" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(310, 166, 319, 133, 320, 139, 317, 143)
+
+[node name="Pine_269" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(306, 179, 319, 146, 332, 179)
+
+[node name="Frost_270" type="Polygon2D" parent="."]
+color = Color(0.462745, 0.686275, 0.800000, 1)
+polygon = PackedVector2Array(306, 179, 319, 146, 320, 152, 317, 156)
+
+[node name="Pine_271" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(325, 162, 330, 140, 335, 162)
+
+[node name="Pine_272" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(321, 170, 330, 148, 339, 170)
+
+[node name="Pine_273" type="Polygon2D" parent="."]
+color = Color(0.078431, 0.133333, 0.270588, 1)
+polygon = PackedVector2Array(317, 179, 330, 157, 343, 179)
+
+[node name="Powder_274" type="Polygon2D" parent="."]
+color = Color(0.686275, 0.835294, 0.964706, 1)
+polygon = PackedVector2Array(0, 179, 51, 172, 115, 187, 180, 178, 239, 181, 293, 169, 320, 177, 320, 240, 0, 240)
+
+[node name="Snow_275" type="Polygon2D" parent="."]
+color = Color(0.925490, 0.992157, 1.000000, 1)
+polygon = PackedVector2Array(0, 185, 54, 183, 123, 195, 245, 177, 320, 184, 320, 240, 0, 240)
+
+[node name="Ice_276" type="Polygon2D" parent="."]
+color = Color(0.643137, 0.800000, 0.913725, 1)
+polygon = PackedVector2Array(0, 219, 320, 219, 320, 240, 0, 240)
+
+[node name="Ice_277" type="Polygon2D" parent="."]
+color = Color(0.450980, 0.588235, 0.807843, 1)
+polygon = PackedVector2Array(0, 223, 320, 223, 320, 240, 0, 240)
+
+[node name="Ice_278" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(103, 238, 117, 238, 117, 240, 103, 240)
+
+[node name="Ice_279" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(145, 238, 154, 238, 154, 240, 145, 240)
+
+[node name="Ice_280" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(196, 232, 208, 232, 208, 234, 196, 234)
+
+[node name="Ice_281" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(123, 232, 131, 232, 131, 234, 123, 234)
+
+[node name="Ice_282" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(112, 226, 119, 226, 119, 228, 112, 228)
+
+[node name="Ice_283" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(223, 237, 228, 237, 228, 239, 223, 239)
+
+[node name="Ice_284" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(81, 227, 95, 227, 95, 229, 81, 229)
+
+[node name="Ice_285" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(75, 226, 87, 226, 87, 228, 75, 228)
+
+[node name="Ice_286" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(20, 232, 33, 232, 33, 234, 20, 234)
+
+[node name="Ice_287" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(195, 228, 209, 228, 209, 230, 195, 230)
+
+[node name="Ice_288" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(53, 226, 65, 226, 65, 228, 53, 228)
+
+[node name="Ice_289" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(118, 229, 122, 229, 122, 231, 118, 231)
+
+[node name="Ice_290" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(97, 226, 102, 226, 102, 228, 97, 228)
+
+[node name="Ice_291" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(219, 229, 230, 229, 230, 231, 219, 231)
+
+[node name="Ice_292" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(177, 239, 190, 239, 190, 241, 177, 241)
+
+[node name="Ice_293" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(114, 236, 123, 236, 123, 238, 114, 238)
+
+[node name="Ice_294" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(65, 231, 72, 231, 72, 233, 65, 233)
+
+[node name="Ice_295" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(186, 225, 197, 225, 197, 227, 186, 227)
+
+[node name="Ice_296" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(246, 224, 257, 224, 257, 226, 246, 226)
+
+[node name="Ice_297" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(255, 238, 266, 238, 266, 240, 255, 240)
+
+[node name="Ice_298" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(52, 225, 58, 225, 58, 227, 52, 227)
+
+[node name="Ice_299" type="Polygon2D" parent="."]
+color = Color(0.678431, 0.870588, 0.941176, 1)
+polygon = PackedVector2Array(289, 228, 301, 228, 301, 230, 289, 230)
+
+[node name="Meter_300" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(89, 5, 231, 5, 231, 29, 89, 29)
+
+[node name="Meter_301" type="Polygon2D" parent="."]
+color = Color(0.223529, 0.180392, 0.372549, 1)
+polygon = PackedVector2Array(91, 7, 229, 7, 229, 27, 91, 27)
+
+[node name="Socket_302" type="Polygon2D" parent="."]
+color = Color(0.082353, 0.086275, 0.203922, 1)
+polygon = PackedVector2Array(104, 7, 107, 13, 114, 14, 109, 19, 110, 25, 104, 22, 98, 25, 99, 19, 94, 14, 101, 13)
+
+[node name="Socket_303" type="Polygon2D" parent="."]
+color = Color(0.411765, 0.384314, 0.588235, 1)
+polygon = PackedVector2Array(104, 10, 106, 14, 111, 15, 107, 18, 108, 23, 104, 21, 100, 23, 101, 18, 97, 15, 102, 14)
+
+[node name="Point_304" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.709804, 0.180392, 1)
+polygon = PackedVector2Array(104, 7, 107, 13, 114, 14, 109, 19, 110, 25, 104, 22, 98, 25, 99, 19, 94, 14, 101, 13)
+metadata/motion = 5
+
+[node name="Point_305" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.968627, 0.521569, 1)
+polygon = PackedVector2Array(104, 9, 106, 13, 111, 14, 107, 17, 108, 22, 104, 20, 100, 22, 101, 17, 97, 14, 102, 13)
+metadata/motion = 5
+
+[node name="Socket_306" type="Polygon2D" parent="."]
+color = Color(0.082353, 0.086275, 0.203922, 1)
+polygon = PackedVector2Array(132, 7, 135, 13, 142, 14, 137, 19, 138, 25, 132, 22, 126, 25, 127, 19, 122, 14, 129, 13)
+
+[node name="Socket_307" type="Polygon2D" parent="."]
+color = Color(0.411765, 0.384314, 0.588235, 1)
+polygon = PackedVector2Array(132, 10, 134, 14, 139, 15, 135, 18, 136, 23, 132, 21, 128, 23, 129, 18, 125, 15, 130, 14)
+
+[node name="Point_308" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.709804, 0.180392, 1)
+polygon = PackedVector2Array(132, 7, 135, 13, 142, 14, 137, 19, 138, 25, 132, 22, 126, 25, 127, 19, 122, 14, 129, 13)
+metadata/motion = 6
+
+[node name="Point_309" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.968627, 0.521569, 1)
+polygon = PackedVector2Array(132, 9, 134, 13, 139, 14, 135, 17, 136, 22, 132, 20, 128, 22, 129, 17, 125, 14, 130, 13)
+metadata/motion = 6
+
+[node name="Socket_310" type="Polygon2D" parent="."]
+color = Color(0.082353, 0.086275, 0.203922, 1)
+polygon = PackedVector2Array(160, 7, 163, 13, 170, 14, 165, 19, 166, 25, 160, 22, 154, 25, 155, 19, 150, 14, 157, 13)
+
+[node name="Socket_311" type="Polygon2D" parent="."]
+color = Color(0.411765, 0.384314, 0.588235, 1)
+polygon = PackedVector2Array(160, 10, 162, 14, 167, 15, 163, 18, 164, 23, 160, 21, 156, 23, 157, 18, 153, 15, 158, 14)
+
+[node name="Point_312" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.709804, 0.180392, 1)
+polygon = PackedVector2Array(160, 7, 163, 13, 170, 14, 165, 19, 166, 25, 160, 22, 154, 25, 155, 19, 150, 14, 157, 13)
+metadata/motion = 7
+
+[node name="Point_313" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.968627, 0.521569, 1)
+polygon = PackedVector2Array(160, 9, 162, 13, 167, 14, 163, 17, 164, 22, 160, 20, 156, 22, 157, 17, 153, 14, 158, 13)
+metadata/motion = 7
+
+[node name="Socket_314" type="Polygon2D" parent="."]
+color = Color(0.082353, 0.086275, 0.203922, 1)
+polygon = PackedVector2Array(188, 7, 191, 13, 198, 14, 193, 19, 194, 25, 188, 22, 182, 25, 183, 19, 178, 14, 185, 13)
+
+[node name="Socket_315" type="Polygon2D" parent="."]
+color = Color(0.411765, 0.384314, 0.588235, 1)
+polygon = PackedVector2Array(188, 10, 190, 14, 195, 15, 191, 18, 192, 23, 188, 21, 184, 23, 185, 18, 181, 15, 186, 14)
+
+[node name="Point_316" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.709804, 0.180392, 1)
+polygon = PackedVector2Array(188, 7, 191, 13, 198, 14, 193, 19, 194, 25, 188, 22, 182, 25, 183, 19, 178, 14, 185, 13)
+metadata/motion = 8
+
+[node name="Point_317" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.968627, 0.521569, 1)
+polygon = PackedVector2Array(188, 9, 190, 13, 195, 14, 191, 17, 192, 22, 188, 20, 184, 22, 185, 17, 181, 14, 186, 13)
+metadata/motion = 8
+
+[node name="Socket_318" type="Polygon2D" parent="."]
+color = Color(0.082353, 0.086275, 0.203922, 1)
+polygon = PackedVector2Array(216, 7, 219, 13, 226, 14, 221, 19, 222, 25, 216, 22, 210, 25, 211, 19, 206, 14, 213, 13)
+
+[node name="Socket_319" type="Polygon2D" parent="."]
+color = Color(0.411765, 0.384314, 0.588235, 1)
+polygon = PackedVector2Array(216, 10, 218, 14, 223, 15, 219, 18, 220, 23, 216, 21, 212, 23, 213, 18, 209, 15, 214, 14)
+
+[node name="Point_320" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.709804, 0.180392, 1)
+polygon = PackedVector2Array(216, 7, 219, 13, 226, 14, 221, 19, 222, 25, 216, 22, 210, 25, 211, 19, 206, 14, 213, 13)
+metadata/motion = 9
+
+[node name="Point_321" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.968627, 0.521569, 1)
+polygon = PackedVector2Array(216, 9, 218, 13, 223, 14, 219, 17, 220, 22, 216, 20, 212, 22, 213, 17, 209, 14, 214, 13)
+metadata/motion = 9
+
+[node name="Trail_322" type="Polygon2D" parent="."]
+color = Color(0.949020, 0.705882, 0.384314, 1)
+polygon = PackedVector2Array(157, 10, 159, 10, 159, 13, 157, 13)
+metadata/motion = 4
+
+[node name="Trail_323" type="Polygon2D" parent="."]
+color = Color(0.949020, 0.705882, 0.384314, 1)
+polygon = PackedVector2Array(163, 15, 165, 15, 165, 18, 163, 18)
+metadata/motion = 4
+
+[node name="Trail_324" type="Polygon2D" parent="."]
+color = Color(0.949020, 0.705882, 0.384314, 1)
+polygon = PackedVector2Array(157, 20, 159, 20, 159, 23, 157, 23)
+metadata/motion = 4
+
+[node name="Trail_325" type="Polygon2D" parent="."]
+color = Color(0.949020, 0.705882, 0.384314, 1)
+polygon = PackedVector2Array(163, 25, 165, 25, 165, 28, 163, 28)
+metadata/motion = 4
+
+[node name="Comet_326" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(160, 22, 164, 30, 173, 32, 167, 38, 168, 47, 160, 43, 152, 47, 153, 38, 147, 32, 156, 30)
+metadata/motion = 4
+
+[node name="Comet_327" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.588235, 0.176471, 1)
+polygon = PackedVector2Array(160, 24, 164, 31, 171, 32, 166, 38, 167, 46, 160, 42, 153, 46, 154, 38, 149, 32, 156, 31)
+metadata/motion = 4
+
+[node name="Comet_328" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.937255, 0.321569, 1)
+polygon = PackedVector2Array(160, 25, 163, 31, 170, 32, 165, 37, 166, 43, 160, 40, 154, 43, 155, 37, 150, 32, 157, 31)
+metadata/motion = 4
+
+[node name="Glint_329" type="Polygon2D" parent="."]
+color = Color(1.000000, 1.000000, 1.000000, 1)
+polygon = PackedVector2Array(157, 31, 161, 31, 161, 34, 157, 34)
+metadata/motion = 4
+
+[node name="Shadow_330" type="Polygon2D" parent="."]
+color = Color(0.384314, 0.592157, 0.737255, 1)
+polygon = PackedVector2Array(184, 220, 183, 221, 181, 222, 177, 222, 172, 223, 166, 223, 160, 223, 154, 223, 148, 223, 143, 222, 139, 222, 137, 221, 136, 220, 137, 219, 139, 218, 143, 218, 148, 217, 154, 217, 160, 217, 166, 217, 172, 217, 177, 218, 181, 218, 183, 219)
+metadata/motion = 3
+
+[node name="Boot_331" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(148, 214, 157, 214, 157, 220, 148, 220)
+metadata/motion = 3
+
+[node name="Boot_332" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(164, 214, 173, 214, 173, 220, 164, 220)
+metadata/motion = 3
+
+[node name="Hood_333" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(177, 204, 176, 208, 175, 212, 172, 215, 168, 217, 164, 218, 160, 219, 156, 218, 152, 217, 148, 215, 145, 212, 144, 208, 143, 204, 144, 200, 145, 196, 148, 193, 152, 191, 156, 190, 160, 189, 164, 190, 168, 191, 172, 193, 175, 196, 176, 200)
+metadata/motion = 3
+
+[node name="Hood_334" type="Polygon2D" parent="."]
+color = Color(0.898039, 0.270588, 0.301961, 1)
+polygon = PackedVector2Array(175, 204, 174, 207, 173, 210, 171, 213, 168, 215, 164, 217, 160, 217, 156, 217, 152, 215, 149, 213, 147, 210, 146, 207, 145, 204, 146, 201, 147, 198, 149, 195, 152, 193, 156, 191, 160, 191, 164, 191, 168, 193, 171, 195, 173, 198, 174, 201)
+metadata/motion = 3
+
+[node name="Face_335" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.949020, 0.835294, 1)
+polygon = PackedVector2Array(172, 205, 172, 207, 170, 210, 168, 211, 166, 213, 163, 214, 160, 214, 157, 214, 154, 213, 152, 211, 150, 210, 148, 207, 148, 205, 148, 203, 150, 200, 152, 199, 154, 197, 157, 196, 160, 196, 163, 196, 166, 197, 168, 199, 170, 200, 172, 203)
+metadata/motion = 3
+
+[node name="Eye_336" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(153, 202, 156, 202, 156, 207, 153, 207)
+metadata/motion = 3
+
+[node name="Eye_337" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(164, 202, 167, 202, 167, 207, 164, 207)
+metadata/motion = 3
+
+[node name="Smile_338" type="Polygon2D" parent="."]
+color = Color(0.564706, 0.270588, 0.321569, 1)
+polygon = PackedVector2Array(158, 208, 162, 208, 162, 210, 158, 210)
+metadata/motion = 3
+
+[node name="Scarf_339" type="Polygon2D" parent="."]
+color = Color(0.937255, 0.266667, 0.254902, 1)
+polygon = PackedVector2Array(147, 213, 173, 213, 173, 216, 147, 216)
+metadata/motion = 3
+
+[node name="Scarf_340" type="Polygon2D" parent="."]
+color = Color(0.764706, 0.156863, 0.282353, 1)
+polygon = PackedVector2Array(149, 213, 134, 209, 126, 214, 137, 213, 148, 217)
+metadata/motion = 3
+
+[node name="Basket_341" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(136, 185, 184, 185, 178, 198, 142, 198)
+metadata/motion = 3
+
+[node name="Basket_342" type="Polygon2D" parent="."]
+color = Color(0.647059, 0.321569, 0.188235, 1)
+polygon = PackedVector2Array(139, 187, 181, 187, 176, 196, 144, 196)
+metadata/motion = 3
+
+[node name="Weave_343" type="Polygon2D" parent="."]
+color = Color(0.960784, 0.670588, 0.298039, 1)
+polygon = PackedVector2Array(144, 188, 147, 188, 147, 195, 144, 195)
+metadata/motion = 3
+
+[node name="Weave_344" type="Polygon2D" parent="."]
+color = Color(0.960784, 0.670588, 0.298039, 1)
+polygon = PackedVector2Array(150, 188, 153, 188, 153, 195, 150, 195)
+metadata/motion = 3
+
+[node name="Weave_345" type="Polygon2D" parent="."]
+color = Color(0.960784, 0.670588, 0.298039, 1)
+polygon = PackedVector2Array(156, 188, 159, 188, 159, 195, 156, 195)
+metadata/motion = 3
+
+[node name="Weave_346" type="Polygon2D" parent="."]
+color = Color(0.960784, 0.670588, 0.298039, 1)
+polygon = PackedVector2Array(162, 188, 165, 188, 165, 195, 162, 195)
+metadata/motion = 3
+
+[node name="Weave_347" type="Polygon2D" parent="."]
+color = Color(0.960784, 0.670588, 0.298039, 1)
+polygon = PackedVector2Array(168, 188, 171, 188, 171, 195, 168, 195)
+metadata/motion = 3
+
+[node name="Weave_348" type="Polygon2D" parent="."]
+color = Color(0.960784, 0.670588, 0.298039, 1)
+polygon = PackedVector2Array(174, 188, 177, 188, 177, 195, 174, 195)
+metadata/motion = 3
+
+[node name="Rim_349" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(135, 182, 185, 182, 185, 188, 135, 188)
+metadata/motion = 3
+
+[node name="Rim_350" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.800000, 0.392157, 1)
+polygon = PackedVector2Array(137, 184, 183, 184, 183, 186, 137, 186)
+metadata/motion = 3
+
+[node name="Spark_351" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.964706, 0.623529, 1)
+polygon = PackedVector2Array(134, 166, 136, 170, 140, 170, 137, 173, 138, 177, 134, 175, 130, 177, 131, 173, 128, 170, 132, 170)
+metadata/motion = 10
+
+[node name="Spark_352" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.964706, 0.623529, 1)
+polygon = PackedVector2Array(145, 156, 147, 160, 151, 160, 148, 163, 149, 167, 145, 165, 141, 167, 142, 163, 139, 160, 143, 160)
+metadata/motion = 10
+
+[node name="Spark_353" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.964706, 0.623529, 1)
+polygon = PackedVector2Array(160, 164, 162, 168, 166, 168, 163, 171, 164, 175, 160, 173, 156, 175, 157, 171, 154, 168, 158, 168)
+metadata/motion = 10
+
+[node name="Spark_354" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.964706, 0.623529, 1)
+polygon = PackedVector2Array(175, 155, 177, 159, 181, 159, 178, 162, 179, 166, 175, 164, 171, 166, 172, 162, 169, 159, 173, 159)
+metadata/motion = 10
+
+[node name="Spark_355" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.964706, 0.623529, 1)
+polygon = PackedVector2Array(186, 170, 188, 174, 192, 174, 189, 177, 190, 181, 186, 179, 182, 181, 183, 177, 180, 174, 184, 174)
+metadata/motion = 10
+
+[node name="Win_356" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(88, 89, 232, 89, 232, 129, 88, 129)
+metadata/motion = 11
+
+[node name="Win_357" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.796078, 0.294118, 1)
+polygon = PackedVector2Array(90, 91, 230, 91, 230, 127, 90, 127)
+metadata/motion = 11
+
+[node name="Win_358" type="Polygon2D" parent="."]
+color = Color(0.113725, 0.078431, 0.203922, 1)
+polygon = PackedVector2Array(92, 93, 228, 93, 228, 125, 92, 125)
+metadata/motion = 11
+
+[node name="Win_359" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.854902, 0.274510, 1)
+polygon = PackedVector2Array(108, 98, 111, 104, 118, 106, 113, 111, 114, 118, 108, 115, 102, 118, 103, 111, 98, 106, 105, 104)
+metadata/motion = 11
+
+[node name="Win_360" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.854902, 0.274510, 1)
+polygon = PackedVector2Array(134, 98, 137, 104, 144, 106, 139, 111, 140, 118, 134, 115, 128, 118, 129, 111, 124, 106, 131, 104)
+metadata/motion = 11
+
+[node name="Win_361" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.854902, 0.274510, 1)
+polygon = PackedVector2Array(160, 98, 163, 104, 170, 106, 165, 111, 166, 118, 160, 115, 154, 118, 155, 111, 150, 106, 157, 104)
+metadata/motion = 11
+
+[node name="Win_362" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.854902, 0.274510, 1)
+polygon = PackedVector2Array(186, 98, 189, 104, 196, 106, 191, 111, 192, 118, 186, 115, 180, 118, 181, 111, 176, 106, 183, 104)
+metadata/motion = 11
+
+[node name="Win_363" type="Polygon2D" parent="."]
+color = Color(1.000000, 0.854902, 0.274510, 1)
+polygon = PackedVector2Array(212, 98, 215, 104, 222, 106, 217, 111, 218, 118, 212, 115, 206, 118, 207, 111, 202, 106, 209, 104)
+metadata/motion = 11
