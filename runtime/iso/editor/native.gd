@@ -10,6 +10,8 @@ func _enter_tree():
     menu = PopupMenu.new()
     menu.add_item("Play on PC",0)
     menu.add_item("Build Caanoo ZIP",1)
+    if ProjectSettings.get_setting("dumlet/editor/deploy",false):
+        menu.add_item("Deploy to Caanoo",8)
     if not DirAccess.dir_exists_absolute("res://levels"):
         menu.id_pressed.connect(action)
         add_tool_submenu_item("Dumlet 3D",menu)
@@ -33,6 +35,7 @@ func _exit_tree():
     remove_tool_menu_item("Dumlet 3D")
 
 func action(id: int):
+    if id==8: return build("deploy")
     if id==0: return build("run")
     if id==1: return build("package")
     if id==5: return build("levels-check")
@@ -50,6 +53,7 @@ func action(id: int):
     else:
         var n = MARKER.new()
         n.kind = id-10
+        n.model = clampi(n.model,1,int(ProjectSettings.get_setting("dumlet/editor/models",64))-1)
         if n.kind==MARKER.Kind.POINT_LIGHT: n.position.y=1.5
         n.name = MARKER.Kind.keys()[id-10].capitalize()
         var history = get_undo_redo()

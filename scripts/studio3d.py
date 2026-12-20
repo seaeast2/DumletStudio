@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Build data only. Studio supplies both native players and the LOD probe."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+STUDIO = Path(__file__).resolve().parents[1]
+ISO = STUDIO/'runtime/iso'
+TOOLS = STUDIO/'build/players'
+COMPILER = STUDIO/'vendor/dumlet/out/dumletc'
+HERE = Path.cwd()
+BUILD = HERE/'build'
+
+def token(value):
+    if not re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,46}', value) or '..' in value:
+        raise ValueError('invalid file identifier '+value)
+    return value
+
+def source(value):
+    path = (HERE/value).resolve()
+    if not path.is_relative_to(HERE) or not path.is_file():
+        raise ValueError('missing project resource '+value)
+    return path
+
+def update(dest, data, executable=False):
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    if not dest.is_file() or dest.read_bytes()!=data:
+        tmp = dest.with_suffix(dest.suffix+'.next')
+        tmp.write_bytes(data)
+        if executable: tmp.chmod(0o755)
+        tmp.replace(dest)
+    elif executable: dest.chmod(0o755)
+
+def addons():
+    for path in (ISO/'editor').glob('*'):
+        if path.is_file(): update(HERE/'addons/studio_iso'/path.name,path.read_bytes())
+    for name in ['dumlet.gdextension','libdumlet.so']:
+        update(HERE/'addons/dumlet'/name,(STUDIO/'godot/addons/dumlet'/name).read_bytes())
+    extensions = HERE/'.godot/extension_list.cfg'
+    line = b'res://addons/dumlet/dumlet.gdextension'
+    current=extensions.read_bytes() if extensions.exists() else b''
+    if line not in current.splitlines(): update(extensions,current+line+b'\n')
+
+def godot(script,*args):
+    cmd = 'source scripts/godot-env.sh; exec "$bin" --headless --path "$1" --script "$2" -- "${@:3}"'
+    subprocess.run(['bash','-ec',cmd,'export',HERE,ISO/script,*map(str,args)],cwd=STUDIO,check=True,timeout=120)
+
+def asset_index(m):
+    def optional(path,default):
+        return Path(path).read_bytes() if Path(path).exists() else default
+    labels = json.loads(optional('assets/localization.json',b'{}'))
+    bitmap = source('assets/glyphs.bin').read_bytes()
+    extended = optional('assets/font12.bin',b'')
+    score = bytes(json.loads(optional('assets/score.json',b'[]'))) or bytes(104)
+    if len(bitmap)!=1045 or len(extended)%26 or len(score)!=104:
+        raise ValueError('invalid font or score')
+    title=m['title'].encode()
+    if len(title)>=64 or b'\0' in title: raise ValueError('invalid title')
+    names=[token(m[k]).encode() for k in ('bank','save','prefs')]
+    if names[1]==names[2] or not names[1].endswith(b'.sav') or not names[2].endswith(b'.cfg'):
+        raise ValueError('expected separate .sav and .cfg paths')
+    flags=bool(m.get('layout'))+2*bool(m.get('rig'))
+    header=struct.pack('<4s6H64s48s48s48s',b'DST1',m['models'],m['required'],m['start'],flags,
+                       len(extended)//26,len(labels),title,*names)
+    out=bytearray(header+bitmap+extended+score)
+    for k,v in sorted(labels.items()):
+        key,text=k.encode(),v.encode()
+        if b'\0' in key+text: raise ValueError('invalid translation')
+        out.extend(bytes([len(key),len(text)])+key+text)
+    return out
+
+def build(package):
+    m=json.loads(source('project.json').read_text())
+    if m['version']!=1: raise ValueError('expected project version 1')
+    name=token(m['id'])
+    bank=source('assets/'+token(m['bank']))
+    if name in {'assets','game.vm','levels.bin','nodes.bin','rig.bin','layout.bin','lod.bin','package.zip'} or bank.name=='glyphs.bin':
+        raise ValueError('project name or bank collides with a runtime resource')
+    if not (1<=m['models']<=64 and 1<=m['start']<=32767 and 0<=m['required']<=256):
+        raise ValueError('invalid catalog bounds')
+    for notice in m.get('licenses',[]):
+        if not token(notice).lower().endswith('.txt') or notice==name:
+            raise ValueError('expected license text file')
+    entry=source(m['entry'])
+    scripts=[source(str(f)) for f in sorted(Path('scripts').glob('*.dum')) if f.resolve()!=entry]+[entry]
+    addons()
+    BUILD.mkdir(exist_ok=True)
+    update(BUILD/'.gdignore',b'')
+    if any(not (HERE/f'models/m{i}.res').exists() or (HERE/f'models/m{i}.res').stat().st_mtime_ns<bank.stat().st_mtime_ns
+           for i in range(m['models'])):
+        godot('scene.gd','meshes','res://assets/'+bank.name)
+    with tempfile.TemporaryDirectory(dir=BUILD,prefix='export-') as tmp:
+        root=Path(tmp)
+        def res(p): return 'res://'+str(p.relative_to(HERE))
+        def export(script,*args): godot(script,*args)
+        (root/'assets').mkdir()
+        shutil.copyfile(bank,root/'assets'/bank.name)
+        (root/'assets/glyphs.bin').write_bytes(asset_index(m))
+        for n in m.get('licenses',[]): shutil.copyfile(source(token(n)),root/n)
+        # The temporary directory is the entire candidate SD payload.
+        subprocess.run([COMPILER,'--verify-ir','--opt=2','--regalloc=linear','-o',root/'game.vm',
+                        ISO/'studio/studio.dum',*scripts],check=True,timeout=90)
+        if m.get('layout'):
+            export('scene.gd','export',res(source(m['layout'])),res(root/'layout.bin'))
+        if m.get('rig'):
+            export('rig_export.gd',res(source(m['rig'])),res(bank),res(root/'rig.bin'))
+        export('level_export.gd','res://levels',res(root/'levels.bin'),m['required'],m['models'])
+        subprocess.run([sys.executable,ISO/'nodes.py',COMPILER,root/'levels.bin',root/'nodes.bin'],check=True)
+        cache=BUILD/'cache'
+        cache.mkdir(exist_ok=True)
+        subprocess.run([sys.executable,ISO/'lod.py',bank,cache/'lod.bin','--probe',TOOLS/'lod-probe',
+                         *(['--rig',root/'rig.bin'] if m.get('rig') else [])],check=True)
+        shutil.copyfile(cache/'lod.bin',root/'lod.bin')
+        pc=root/name
+        shutil.copy(TOOLS/'studio',pc)
+        subprocess.run([pc,'--validate'],check=True,timeout=20)
+        files=['game.vm','levels.bin','nodes.bin','lod.bin','assets/'+bank.name,'assets/glyphs.bin',
+               *[f+'.bin' for f in ('layout','rig') if m.get(f)],*m.get('licenses',[])]
+        if package:
+            shutil.copy(TOOLS/'studio.gpe',root/(name+'.gpe'))
+            files.append(name+'.gpe')
+            (HERE/'dist').mkdir(exist_ok=True)
+            dest=HERE/'dist'/(token(m.get('archive',name))+'.zip')
+            with ZipFile(root/'package.zip','w',compression=ZIP_DEFLATED) as z:
+                for filename in files:
+                    z.writestr(ZipInfo('game/'+name+'/'+filename),(root/filename).read_bytes(),compress_type=ZIP_DEFLATED)
+            with ZipFile(root/'package.zip') as z:
+                if z.testzip(): raise ValueError('archive check failed')
+            update(dest,(root/'package.zip').read_bytes())
+            update(Path(str(dest)+'.sha256'),(hashlib.sha256(dest.read_bytes()).hexdigest()+'  '+dest.name+'\n').encode())
+            print(dest,dest.stat().st_size,'bytes')
+        for f in files+[name]:
+            update(BUILD/f,(root/f).read_bytes(),f in (name,name+'.gpe'))
+        for f in ['layout.bin','rig.bin']:
+            if f not in files:(BUILD/f).unlink(missing_ok=True)
+        print('Studio ready',name,'VM', (BUILD/'game.vm').stat().st_size)
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('action',choices=['pc','package','addons','new'])
+    parser.add_argument('project',nargs='?')
+    args=parser.parse_args()
+    if args.action=='new':
+        if not args.project: parser.error('provide a new project directory')
+        dest=Path(args.project).expanduser().resolve()
+        if dest.exists(): parser.error('project directory already exists')
+        shutil.copytree(ISO/'starter',dest)
+        subprocess.run([sys.executable,Path(__file__).resolve(),'pc'],cwd=dest,check=True)
+        print('Open',dest/'project.godot')
+        sys.exit(0)
+    if args.project: parser.error('run from the project directory')
+    if args.action=='addons': addons()
+    else: build(args.action=='package')

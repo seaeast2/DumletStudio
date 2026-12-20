@@ -1,0 +1,15 @@
+#!/bin/sh
+cd /mnt/sd/game/DumletLink 2>/dev/null || cd "$(dirname "$0")" || exit 1
+# Each SDL session runs in a fresh process on the handheld.
+result=0
+while :; do
+    ./DumletLink.gpe --launcher "$result"
+    [ "$?" = 42 ] || break
+    if [ -r ../wick/Play.gpe ]; then
+        (cd ../wick && /bin/sh ./Play.gpe --link)
+    else
+        (cd ../wick && ./wick.gpe >wick-launch.log 2>&1)
+    fi
+    result=$?
+done
+cd /usr/gp2x && exec ./gp2xmenu

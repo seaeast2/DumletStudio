@@ -13,6 +13,7 @@
 | 05 완료 | [조명 및 그림자](2026-12-20_05_조명_및_그림자_completed.md) | [환경 프리셋과 횃불](lighting.md)을 편집하고 빛과 접촉 그림자를 확인한다. |
 | 06 완료 | [LOD 자동 생성](2026-12-20_06_LOD_자동_생성_completed.md) | [돌기둥과 보물 상자](lod.md)의 원본과 두 단계의 경량 메시를 비교한다. |
 | 07 완료 | [Godot 노드와 Dumlet 클래스](2026-12-20_07_Godot_노드와_Dumlet_클래스_completed.md) | [두 경비병의 맹세](node-classes.md)에서 각자의 HP와 문을 지정하고 플레이한다. |
+| 08 완료 | [Dumlet 전용 게임 제작](2026-12-20_08_Dumlet_전용_게임_제작_completed.md) | [새 게임 만들기](content.md)로 Beacon을 생성하고 Wick Tide와 같은 플레이어로 실행한다. |
 
 ## 공통 설계
 

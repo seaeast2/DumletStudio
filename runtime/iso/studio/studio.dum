@@ -1,0 +1,62 @@
+// Studio scene API. Angles use 16 steps. Coordinates are signed world units.
+// A negative actor index addresses the focus body. Other slots are 0..7.
+int sceneOpen(int id,int x,int z);
+int markerValue(int scene,int index,int field);
+int putBody(int actor,int x,int z,int marker,int enabled);
+int slide(int actor,int dx,int dz);
+int bodyX(int actor);
+int bodyZ(int actor);
+int addWall(int slot,int x,int z,int halfWidth,int halfDepth,int height);
+int openGate(int gate);
+int contactBegin();
+int contactEnd(int action);
+int emitShot(int x,int z,int dx,int dz,int life);
+int stepShots();
+int clearShots();
+int syncBodies();
+int canTarget(int actor,int ranged);
+int canStrike(int actor);
+int blocked(int x,int z);
+int direction(int x,int z);
+int axis(int angle);
+int gateReady();
+int playSound(int cue);
+int emitFx(int x,int y,int z,int effect,int amount);
+int readWords(int backup);
+int writeWords(int count,int rotate);
+int saveGet(int index);
+int saveSet(int index,int value);
+int saveHash(int count);
+int previewScene();
+int inputFrame();
+int beginView(int x,int z,int tick,int theme,int tint,int flags);
+int endView();
+int canvasOp(int operation,int x,int y,int w,int h,int color);
+int modelOp(int id,int x,int y,int z,int size,int turn);
+int uiString(string label,int x,int y,int size,int color,int align);
+int worldOp(int operation,int x,int z,int width,int depth,int color);
+int configuration(int key,int value,int apply);
+int poseOp(int set,int clip,int frame,int stride,int flash,int tier);
+int probe(int a,int b,int c,int d,int e,int f);
+int replaying();
+int findTarget(int ranged);
+int removeBody(int actor);
+int nodeValue(int index,int field);
+int nearMarker(int index);
+int sceneExists(int id);
+int projectX(int x,int y,int z);
+int projectY(int x,int y,int z);
+int instanceOp(int id,int x,int y,int z,int size,int turn);
+int layoutValue(int index,int field);
+int projectSetting(int option);
+int sampleFrame(int command,int value);
+int requestRenderer(int mode);
+int wantsFrame(int scene);
+int noiseValue(int value);
+string ds_host(string key);
+
+// Queue up to 32 static instances after sceneOpen. Each set bit hides one.
+int groupItem(int model,int x,int z,int size,int turn) {
+    return worldOp(11,model,x,z,size,turn);
+}
+void drawGroup(int hidden) { worldOp(12,hidden,0,0,0,0); }

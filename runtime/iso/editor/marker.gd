@@ -142,13 +142,13 @@ const LodView=preload("lod_view.gd")
 @export_flags("Wall","Player","Enemy","Shot","Sensor") var collision_layer: int = 0
 @export_flags("Wall","Player","Enemy","Shot","Sensor") var collision_mask: int = 31
 @export_range(0, 15) var gate: int = 0
-@export_enum("Goblin", "Shooter", "Charger", "Caster") var enemy: int = 0
+@export_enum("A","B","C","D") var enemy: int = 0
 @export_range(1, 3) var wave: int = 1
 @export_range(1, 8) var count: int = 1
 @export_range(0, 30000) var hp: int = 0
-@export_enum("Auto:-1","Keel:0","Nettle:1","Forge:2","Shard:3","Gale:4") var boss: int = -1
-@export_enum("Auto:-1","Charge:0","Spiral:1","Mines:2","Fan:3","Cross:4","Nova:5","Pincer:6","Breakers:7") var pattern: int = -1
-@export_range(1, 52) var model: int = 10:
+@export_enum("Auto:-1","A:0","B:1","C:2","D:3","E:4") var boss: int = -1
+@export_enum("Auto:-1","A:0","B:1","C:2","D:3","E:4","F:5","G:6","H:7") var pattern: int = -1
+@export_range(1, 63) var model: int = 10:
     set(v):
         model = v
         update_shape()
@@ -156,11 +156,11 @@ const LodView=preload("lod_view.gd")
     set(v):
         height = v
         update_shape()
-@export_enum("Warrior","Mage","Archer") var preview_class: int = 0:
+@export_enum("A","B","C") var preview_class: int = 0:
     set(v):
         preview_class = v
         update_shape()
-@export_enum("Auto","Warrior","Mage","Archer","Legacy") var clip_set: int = 0:
+@export_enum("Auto","A","B","C","Legacy") var clip_set: int = 0:
     set(v):
         clip_set = v
         update_shape()
@@ -232,6 +232,13 @@ func _property_get_revert(key):
 
 func _validate_property(property: Dictionary):
     var key = str(property.name)
+    if key=="model":
+        property.hint_string="1,%d" % maxi(1,int(ProjectSettings.get_setting("dumlet/editor/models",64))-1)
+    var labels={"preview_class":"classes","enemy":"enemies","boss":"bosses","pattern":"patterns"}
+    if labels.has(key):
+        property.hint_string=ProjectSettings.get_setting("dumlet/editor/"+labels[key],property.hint_string)
+    if key=="clip_set":
+        property.hint_string="Auto,"+str(ProjectSettings.get_setting("dumlet/editor/classes","A,B,C"))+",Legacy"
     if key=="actor_id" and kind not in [Kind.NPC,Kind.BOX]:
         property.usage &= ~PROPERTY_USAGE_EDITOR
     if key.begins_with("lod_") and kind not in [Kind.NPC,Kind.PROP]:
@@ -286,6 +293,7 @@ func rebuild():
     var view = MeshInstance3D.new()
     view.name = "_StudioPreview"
     var suffix_lod=""
+    var rig_path=str(ProjectSettings.get_setting("dumlet/editor/rig",""))
     var path = "res://models/m%d.res" % model
     if is_lamp() and lamp_error()=="":
         var light=OmniLight3D.new()
@@ -304,11 +312,11 @@ func rebuild():
         view.mesh=bulb
     elif kind==Kind.EMITTER:
         preview_particles(view)
-    elif kind==Kind.PLAYER and clip_set!=4 and ResourceLoader.exists("res://rigs/keeper.tscn"):
-        var actor=load("res://rigs/keeper.tscn").instantiate()
-        var model_id=[0,46,47][clampi(preview_class,0,2)]
+    elif kind==Kind.PLAYER and clip_set!=4 and rig_path!="" and ResourceLoader.exists(rig_path):
+        var actor=load(rig_path).instantiate()
+        var model_id=ProjectSettings.get_setting("dumlet/editor/actor_models",[0,0,0])[clampi(preview_class,0,2)]
         var job=preview_class if clip_set==0 else clip_set-1
-        var prefix=["warrior","mage","archer"][clampi(job,0,2)]
+        var prefix=ProjectSettings.get_setting("dumlet/editor/clips",["a","b","c"])[clampi(job,0,2)]
         var suffix=["idle","walk","attack","skill","hit","die","dash"][clampi(preview_action,0,6)]
         var clip=prefix+"_"+suffix
         var player=actor.find_child("*AnimationPlayer*",true,false)

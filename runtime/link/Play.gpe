@@ -1,0 +1,14 @@
+#!/bin/sh
+cd /mnt/sd/game/wick 2>/dev/null || cd "$(dirname "$0")" || exit 1
+# Only use the bundled graphics libraries if the firmware lacks them.
+for lib in libglport.so.0 libopengles_lite.so; do
+    if [ ! -r "/usr/lib/$lib" ] && [ ! -r "/lib/$lib" ]; then
+        export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}./lib"
+        break
+    fi
+done
+./wick.gpe >wick-launch.log 2>&1
+result=$?
+echo "Exit $result" >>wick-launch.log
+[ "$1" = --link ] && exit "$result"
+cd /usr/gp2x && exec ./gp2xmenu

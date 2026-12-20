@@ -78,3 +78,35 @@ installer:
 	bash scripts/make-installer.sh
 test-installer:
 	bash tests/installer.sh
+
+.PHONY: link link-sd test-link
+build/link/sodium/lib/libsodium.a: scripts/build-link-sodium.sh
+	bash scripts/build-link-sodium.sh
+build/link/DumletLink.gpe: runtime/link/link.c runtime/link/files.inc build/link/sodium/lib/libsodium.a
+	bash -ec 'source env.sh; "$$CC" --sysroot="$$SYSROOT" -std=gnu99 -mcpu=arm926ej-s -msoft-float -Os -Wall -Wextra -fsigned-char -Ibuild/link/sodium/include -I"$$SYSROOT/usr/include/SDL" $< build/link/sodium/lib/libsodium.a "$$SYSROOT/usr/lib/libSDL_gfx.a" -Wl,--gc-sections,-rpath-link,"$$SYSROOT/usr/lib:$$SYSROOT/lib" -lSDL -lm -lpthread -s -o $@'
+	bash verify.sh $@ >build/link/arm.txt
+link: build/link/DumletLink.gpe
+link-sd: link
+	bash -ec 'source env.sh; python3 scripts/link-sd.py'
+test-link: link
+	python3 tests/link.py
+
+.PHONY: install-link test-link-windows
+install-link test-link-windows: link-sd
+	powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$$(wslpath -w "$(CURDIR)/scripts/install-link.ps1")" -Archive "$$(wslpath -w "$(CURDIR)/build/link/private/DumletLink-SD.zip")" $(if $(filter test-link-windows,$@),-SelfTest,-Drive "$(DRIVE)" $(if $(filter 1,$(CREATE_GAME)),-CreateGame))
+
+.PHONY: test-arm-vm-alignment
+test-arm-vm-alignment:
+	bash tests/arm-vm-alignment.sh $(DVM_FLAGS)
+
+.PHONY: studio-players new-3d test-studio-player
+studio-players: godot-extension tools
+	$(MAKE) -C runtime/iso/studio players
+new-3d:
+	python3 scripts/studio3d.py new "$(PROJECT)"
+test-studio-player:
+	python3 tests/studio-player.py
+
+.PHONY: studio-content-kit
+studio-content-kit:
+	python3 scripts/studio3d-kit.py

@@ -1,0 +1,5 @@
+{
+  "version": 1, "id": "beacon", "title": "Beacon", "entry": "main.dum",
+  "start": 1, "required": 1, "models": 2, "bank": "scene.mesh",
+  "save": "beacon.sav", "prefs": "beacon.cfg", "licenses": ["FONT-LICENSE.txt"]
+}

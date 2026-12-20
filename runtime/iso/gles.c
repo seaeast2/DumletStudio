@@ -15,6 +15,41 @@ static EGLSurface surface=EGL_NO_SURFACE;
 static EGLContext context=EGL_NO_CONTEXT;
 static GLuint tex[2];
 static uint16_t overlay[320*240];
+#if defined(_CAANOO_) || defined(ISO_TEST_DIRTY_HUD)
+static int hudValid;
+/* Keep the previous HUD so erasing a projectile also updates its old pixels.
+   ES 1.1 lacks row stride for uploads. Repack at most one strip at a time. */
+static void updateHud(const uint16_t *pixels){
+    static uint16_t previous[240][320],strip[16*320];
+    if(!hudValid){
+        glTexSubImage2D(GL_TEXTURE_2D,0,0,0,320,240,GL_RGBA,GL_UNSIGNED_SHORT_5_5_5_1,pixels);
+        memcpy(previous,pixels,sizeof previous);
+        hudValid=1;
+        return;
+    }
+    for(int y=0;y<240;y+=16){
+        int left=320,right=0;
+        for(int x=0;x<320;x+=32){
+            for(int j=0;j<16;j++){
+                if(memcmp(previous[y+j]+x,pixels+(y+j)*320+x,32*sizeof *pixels)){
+                    if(x<left)left=x;
+                    right=x+32;
+                    break;
+                }
+            }
+        }
+        if(!right)continue;
+        int width=right-left;
+        for(int j=0;j<16;j++){
+            const uint16_t *row=pixels+(y+j)*320+left;
+            memcpy(previous[y+j]+left,row,width*sizeof *pixels);
+            if(width!=320)memcpy(strip+j*width,row,width*sizeof *pixels);
+        }
+        glTexSubImage2D(GL_TEXTURE_2D,0,left,y,width,16,GL_RGBA,GL_UNSIGNED_SHORT_5_5_5_1,
+                        width==320?pixels+y*320:strip);
+    }
+}
+#endif
 static const int sine[]={0,49,91,118,128,118,91,49,0,-49,-91,-118,-128,-118,-91,-49};
 
 static void release_geometry(void);
@@ -55,8 +90,16 @@ int iso_gl_open(void){
     if(surface==EGL_NO_SURFACE)goto fail;
     context=eglCreateContext(display,config,EGL_NO_CONTEXT,NULL);
     if(context==EGL_NO_CONTEXT || !eglMakeCurrent(display,surface,surface,context))goto fail;
-    eglQuerySurface(display,surface,EGL_WIDTH,&w);
-    eglQuerySurface(display,surface,EGL_HEIGHT,&h);
+#ifdef _CAANOO_
+    /* The GPH EGL driver can create a usable window without returning its
+       dimensions via eglQuerySurface. Query the native window instead. */
+    int nativeWidth=0,nativeHeight=0;
+    OS_GetWindowSize(window,&nativeWidth,&nativeHeight);
+    w=nativeWidth;h=nativeHeight;
+#else
+    if(!eglQuerySurface(display,surface,EGL_WIDTH,&w) ||
+       !eglQuerySurface(display,surface,EGL_HEIGHT,&h))goto fail;
+#endif
     if(w!=320 || h!=240)goto fail;
     glViewport(0,0,w,h);
     glMatrixMode(GL_PROJECTION);glLoadIdentity();
@@ -64,6 +107,9 @@ int iso_gl_open(void){
     glMatrixMode(GL_MODELVIEW);glLoadIdentity();
     glEnableClientState(GL_VERTEX_ARRAY);
     glDepthFunc(GL_LEQUAL);
+#if defined(_CAANOO_) || defined(ISO_TEST_DIRTY_HUD)
+    hudValid=0;
+#endif
     glGenTextures(2,tex);
     for(int i=0;i<2;i++){
         glBindTexture(GL_TEXTURE_2D,tex[i]);
@@ -89,8 +135,12 @@ static void layer(int front,const void *pixels){
     glColor4x(F,F,F,F);glEnable(GL_TEXTURE_2D);
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);glLoadIdentity();
     glBindTexture(GL_TEXTURE_2D,tex[front]);
-    glTexSubImage2D(GL_TEXTURE_2D,0,0,0,320,240,front?GL_RGBA:GL_RGB,
-                    front?GL_UNSIGNED_SHORT_5_5_5_1:GL_UNSIGNED_SHORT_5_6_5,pixels);
+#if defined(_CAANOO_) || defined(ISO_TEST_DIRTY_HUD)
+    if(front)updateHud(pixels);
+    else
+#endif
+        glTexSubImage2D(GL_TEXTURE_2D,0,0,0,320,240,front?GL_RGBA:GL_RGB,
+                        front?GL_UNSIGNED_SHORT_5_5_5_1:GL_UNSIGNED_SHORT_5_6_5,pixels);
     glVertexPointer(2,GL_SHORT,0,xy);glTexCoordPointer(2,GL_FIXED,0,uv);
     if(front){glAlphaFuncx(GL_GREATER,0);glEnable(GL_ALPHA_TEST);}
     glDrawArrays(GL_TRIANGLE_STRIP,0,4);
@@ -173,12 +223,83 @@ static Geometry *get_geometry(const IsoMesh *m){
     return &store[stored++];
 }
 
+// A flat triangle takes its color from its final vertex. Positions a and b
+// can always refer to the original vertices. Duplicate c only on collision.
+typedef struct {GLfixed x,y,z;GLubyte r,g,b,a;} WorldPoint;
+enum { WORLD_MAX=8192 };
+static WorldPoint worldPoints[WORLD_MAX];
+static unsigned worldCount,indexCount;
+static int meshPath;
+static IsoMeshCost meshCost;
+static void flushWorld(void){
+    if(!indexCount)return;
+    glShadeModel(GL_FLAT);
+    glVertexPointer(3,GL_FIXED,sizeof *worldPoints,worldPoints);
+    glColorPointer(4,GL_UNSIGNED_BYTE,sizeof *worldPoints,&worldPoints[0].r);
+    glDrawElements(GL_TRIANGLES,indexCount,GL_UNSIGNED_SHORT,elements);
+    glShadeModel(GL_SMOOTH);
+    meshCost.draws++;
+    worldCount=indexCount=0;
+}
+void iso_gl_mesh_path(int path){
+    flushWorld();
+    meshPath=path;
+}
+IsoMeshCost iso_gl_mesh_cost(void){return meshCost;}
+
+static void compactMesh(const IsoMesh *m,const IsoPoint *points,int x,int y,int z,
+                        int size,int turn,int stride,int flash,const GLfixed *model){
+    int merged=meshPath==ISO_MESH_MERGED;
+    if(indexCount+3*m->nf>INDEX_MAX||worldCount+m->nv+m->nf>WORLD_MAX)flushWorld();
+    unsigned count=m->nv;
+    int sn=sine[turn&15]*size*4,cs=sine[(turn+4)&15]*size*4;
+    WorldPoint *out=worldPoints+worldCount;
+    for(unsigned i=0;i<m->nv;i++){
+        IsoPoint p=points[i];
+        if(stride&&p.y<48)p.z+=(p.x<0?-stride:stride)*(48-p.y)/48;
+        if(merged){
+            out[i]=(WorldPoint){x*F+p.x*cs+p.z*sn,y*F+p.y*size*512,z*F+p.z*cs-p.x*sn,0,0,0,0};
+        }else batch[i]=(Vertex){p.x,p.y,p.z,0,0,0,0,0};
+    }
+    GLushort *idx=elements+indexCount;
+    for(unsigned i=0;i<m->nf;i++){
+        IsoFace f=m->f[i];
+        unsigned c=f.c;
+        unsigned col=f.color;
+        unsigned r=flash?255:(col>>8)&248,g=flash?255:(col>>3)&252,b=flash?255:(col&31)*8;
+        if(merged){
+            if(out[c].a){out[count]=out[c];c=count++;}
+            out[c].r=r;out[c].g=g;out[c].b=b;out[c].a=255;
+        }else{
+            if(batch[c].a){batch[count]=batch[c];c=count++;}
+            batch[c].r=r;batch[c].g=g;batch[c].b=b;batch[c].a=255;
+        }
+        *idx++=worldCount+f.a;*idx++=worldCount+f.b;*idx++=worldCount+c;
+    }
+    meshCost.vertices+=count;
+    if(merged){worldCount+=count;indexCount+=3*m->nf;return;}
+    glPushMatrix();glMultMatrixx(model);
+    glShadeModel(GL_FLAT);
+    glVertexPointer(3,GL_SHORT,sizeof *batch,batch);
+    glColorPointer(4,GL_UNSIGNED_BYTE,sizeof *batch,&batch[0].r);
+    glDrawElements(GL_TRIANGLES,3*m->nf,GL_UNSIGNED_SHORT,elements);
+    glShadeModel(GL_SMOOTH);
+    glPopMatrix();
+    meshCost.draws++;
+}
+
 static void draw_mesh(const IsoMesh *m,const IsoPoint *dynamic,int x,int y,int z,int size,int turn,int stride,int flash){
     const int s=sine[turn&15],c=sine[(turn+4)&15];
     const GLfixed model[]={c*size*4,0,-s*size*4,0, 0,size*512,0,0,
                            s*size*4,0,c*size*4,0, x*F,y*F,z*F,F};
     if(!m->nf || m->nf>4096)return;
+    if(meshPath&&m->nv<=1024){
+        compactMesh(m,dynamic?dynamic:m->v,x,y,z,size,turn,stride,flash,model);
+        return;
+    }
+    flushWorld();
     Geometry *g=dynamic?NULL:get_geometry(m);
+    meshCost.vertices+=g?g->count:3*m->nf;meshCost.draws++;
     const Vertex *v=batch;
     if(g && !stride)v=g->v;
     else if(g){
@@ -208,12 +329,18 @@ static void draw_mesh(const IsoMesh *m,const IsoPoint *dynamic,int x,int y,int z
     glPopMatrix();
 }
 int iso_gl_end(IsoCanvas *canvas){
+    flushWorld();
     for(int y=0;y<240;y++)for(int x=0;x<320;x++){
         unsigned c=canvas->rgb[y][x];
         overlay[320*y+x]=c==ISO_CLEAR_KEY?0:(c&0xffc0)|((c&31)<<1)|1;
     }
     layer(1,overlay);
+    return iso_gl_present(canvas);
+}
+int iso_gl_present(IsoCanvas *canvas){
+    flushWorld();
 #ifdef _CAANOO_
+    (void)canvas;
     return glGetError()==GL_NO_ERROR && eglSwapBuffers(display,surface);
 #else
     static unsigned char rgba[240][320][4];
@@ -236,6 +363,7 @@ void iso_gl_dynamic(const IsoMesh *m,const IsoPoint *points,int x,int y,int z,in
 // Between the perspective mesh pass and the HUD. Both use the vertex array.
 // Preserve depth testing against opaque meshes but never occlude later draws.
 void iso_gl_particles(const IsoFxVertex *v,int alpha,int add){
+    flushWorld();
     if(!alpha&&!add)return;
     glDepthMask(GL_FALSE);
     glEnable(GL_BLEND);
@@ -257,4 +385,72 @@ void iso_gl_particles(const IsoFxVertex *v,int alpha,int add){
 // Per-instance face colors are transient. Never cache the scratch mesh address.
 void iso_gl_transient(const IsoMesh *m,int x,int y,int z,int size,int turn,int stride,int flash){
     draw_mesh(m,m->v,x,y,z,size,turn,stride,flash);
+}
+
+// Native 16-bit textures. The caller owns each name until iso_gl_release.
+unsigned iso_gl_texture(int w,int h,int alpha,const uint16_t *data){
+    GLuint id=0;
+    GLenum format=alpha?GL_RGBA:GL_RGB;
+    glGenTextures(1,&id);
+    glBindTexture(GL_TEXTURE_2D,id);
+    glTexParameterx(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+    glTexParameterx(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D,0,format,w,h,0,format,
+                 alpha?GL_UNSIGNED_SHORT_4_4_4_4:GL_UNSIGNED_SHORT_5_6_5,data);
+    return id;
+}
+void iso_gl_patch(unsigned texture,int x,int y,int w,int h,int alpha,const uint16_t *data){
+    glBindTexture(GL_TEXTURE_2D,texture);
+    glTexSubImage2D(GL_TEXTURE_2D,0,x,y,w,h,alpha?GL_RGBA:GL_RGB,
+                    alpha?GL_UNSIGNED_SHORT_4_4_4_4:GL_UNSIGNED_SHORT_5_6_5,data);
+}
+void iso_gl_release(unsigned texture){
+    GLuint id=texture;
+    if(id)glDeleteTextures(1,&id);
+}
+void iso_gl_clear(void){
+    flushWorld();meshCost=(IsoMeshCost){0};
+    glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+}
+static void screenView(void){
+    glMatrixMode(GL_PROJECTION);glLoadIdentity();
+    glOrthox(0,320*F,240*F,0,-1024*F,1024*F);
+    glMatrixMode(GL_MODELVIEW);glLoadIdentity();
+}
+void iso_gl_models(int perspective){
+    flushWorld();
+    static const GLfixed view[]={F,0,0,0, 0,-49152,40960,0, 0,40960,49152,0, 0,0,0,F};
+    if(perspective)iso_gl_perspective();
+    else {screenView();glLoadMatrixx(view);}
+    glEnable(GL_DEPTH_TEST);glEnableClientState(GL_COLOR_ARRAY);
+}
+void iso_gl_quads(unsigned texture,const IsoQuadVertex *v,unsigned count,int world,int blend){
+    flushWorld();
+    static GLushort idx[ISO_BATCH_QUADS*6];
+    static int ready;
+    if(!count||count>ISO_BATCH_QUADS)return;
+    if(!ready){
+        for(int i=0;i<ISO_BATCH_QUADS;i++){
+            GLushort *q=idx+6*i;
+            q[0]=4*i;q[1]=4*i+1;q[2]=4*i+2;
+            q[3]=4*i+2;q[4]=4*i+1;q[5]=4*i+3;
+        }
+        ready=1;
+    }
+    if(!world)screenView();
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,texture);
+    glEnableClientState(GL_COLOR_ARRAY);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glVertexPointer(3,GL_SHORT,sizeof *v,v);
+    glTexCoordPointer(2,GL_FIXED,sizeof *v,&v->u);
+    glColorPointer(4,GL_UNSIGNED_BYTE,sizeof *v,&v->r);
+    if(blend){
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA,blend==ISO_ADD?GL_ONE:GL_ONE_MINUS_SRC_ALPHA);
+    }
+    glDrawElements(GL_TRIANGLES,count*6,GL_UNSIGNED_SHORT,idx);
+    if(blend){glBlendFunc(GL_ONE,GL_ZERO);glDisable(GL_BLEND);}
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glDisable(GL_TEXTURE_2D);
 }

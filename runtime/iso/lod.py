@@ -216,8 +216,8 @@ def main():
     rig=b'' if args.rig=='-' else Path(args.rig).read_bytes()
     targets=(.5,.2)
     key=sha256(data+rig+repr((VERSION,targets)).encode())
-    for name in ('lod.py','lod_probe.c','iso.c','rig.c','rig.h','iso.h'):
-        key.update((HERE/name).read_bytes())
+    key.update(Path(__file__).read_bytes())
+    key.update(Path(args.probe).read_bytes())
     path=args.output
     report=path.with_suffix('.json')
     if not args.force and path.exists() and report.exists():

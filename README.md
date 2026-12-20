@@ -2,7 +2,8 @@
 
 Godot에서 장면을 편집하고 [Dumlet](https://github.com/seaeast2/dumlet)으로 게임 로직을 작성하는 레트로 게임 개발 도구입니다. 첫 지원 대상은 320×240 화면을 사용하는 GPH Caanoo입니다.
 
-[Linux 설치판](#linux-설치판) · [설치 프로그램 만들기](#설치-프로그램-만들기) · [개발환경 구성](#개발환경-구성) · [Godot에서 플레이하기](#godot에서-플레이하기)
+[Linux 설치판](#linux-설치판) · [설치 프로그램 만들기](#설치-프로그램-만들기) · [개발환경 구성](#개발환경-구성) · [Godot에서 플레이하기](#godot에서-플레이하기) ·
+[Wick Tide를 카누에 Wi-Fi로 전송하기](docs/3d/dumlet-link.md)
 
 ![Godot 2D 편집기에서 Moonwake의 등대와 돛단배를 배치한 장면](docs/screenshots/moonwake-editor.png)
 
@@ -206,7 +207,20 @@ DUMLET_BACKEND=worker ./cloudpost.sh editor
 
 ## 쿼터뷰 3D 프로젝트
 
-[3D 확장 로드맵과 일곱 개발 계획](docs/3d/README.md)에서 단계별 편집 기능과 검증 기준을 확인할 수 있습니다.
+[Godot과 Dumlet으로 새 게임 만들기](docs/3d/content.md)에서 프로젝트 생성, 장면 편집, 게임 규칙 작성과 SD 배포를 안내합니다. Wick Tide와 Beacon, 두 큐브는 같은 PC32·ARM 플레이어를 사용합니다.
+
+```bash
+# Studio 소스 트리에서 엔진을 최초 준비할 때
+make studio-players
+# 프로젝트마다 새 폴더를 지정합니다.
+make new-3d PROJECT="$HOME/works/caanoo-projects/beacon"
+make -C "$HOME/works/caanoo-projects/beacon" editor
+make -C "$HOME/works/caanoo-projects/beacon" package
+```
+
+다른 Linux PC로 제작 도구를 옮길 때는 `make studio-content-kit`으로 `build/studio3d-kit.zip`을 만듭니다. 이 키트와 Godot, PC32 런타임이 있으면 네이티브 컴파일러와 GPH SDK 없이 게임 내용을 바꾸고 패키징할 수 있습니다. [실측과 변경 검증](docs/3d/2026-12-20_08_Dumlet_전용_게임_제작_completed.md)도 참고하세요.
+
+[3D 확장 로드맵과 여덟 개발 계획](docs/3d/README.md)에서 단계별 편집 기능과 검증 기준을 확인할 수 있습니다.
 [Godot 3D 레벨 편집 실습](docs/3d/level-editor.md)에서는 등불 부두에 적과 NPC를 배치하고, 문을 여는 발판과 다음 전장으로 향하는 출구를 연결합니다.
 
 [스켈레탈 애니메이션 사용법과 영상](docs/3d/skeletal-animation.md)에서 세 직업의 동작을 확인하고 Player Inspector와 AnimationPlayer 사용법을 살펴보세요.
@@ -228,7 +242,7 @@ make -C examples/iso-cube test package
 make -C examples/iso-cube run
 ```
 
-[네이티브 3D 프로젝트 빌드](runtime/iso/project.mk)는 PC32와 ARM에서 같은 Dumlet 바이트코드와 정수 좌표 메시를 사용합니다. [3D 장면 내보내기](runtime/iso/scene.gd)는 Godot에서 편집한 모델의 위치, Y축 회전과 균일 배율을 기기용 바이너리로 변환합니다. 프로젝트에서 `make editor`로 Godot을 열고 장면과 코드를 저장한 다음 **Project → Tools → Dumlet 3D** 메뉴에서 실행 또는 패키징을 선택하세요. 이 기능은 현재 소스 트리용이며 기존 Linux 설치판은 2D 샘플을 제공합니다.
+[콘텐츠 프로젝트 빌드](runtime/iso/content.mk)는 PC32와 ARM에서 같은 Dumlet 바이트코드와 정수 좌표 메시를 사용합니다. [3D 장면 내보내기](runtime/iso/scene.gd)는 Godot에서 편집한 모델의 위치, Y축 회전과 균일 배율을 기기용 바이너리로 변환합니다. 프로젝트에서 `make editor`로 Godot을 열고 장면과 코드를 저장한 다음 **Project → Tools → Dumlet 3D** 메뉴에서 실행 또는 패키징을 선택하세요. 3D 도구는 소스 트리와 별도 제작 키트에서 제공하며 기존 Linux 설치판은 2D 샘플을 제공합니다.
 
 ## 카누용 빌드
 

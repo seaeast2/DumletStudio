@@ -2,7 +2,7 @@ extends SceneTree
 
 # DSK1 is paired with a specific Q7 mesh bank. Keys are local, not global.
 const ACTIONS=["idle","walk","attack","skill","hit","die","dash"]
-const SETS=["warrior","mage","archer"]
+var SETS=ProjectSettings.get_setting("dumlet/editor/clips",["a","b","c"])
 const SOCKETS=["Hand","Shield","String"]
 var buf=StreamPeerBuffer.new()
 var skeleton: Skeleton3D

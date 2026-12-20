@@ -40,3 +40,8 @@ __pycache__/
 /GPH_SDK-*
 /caanoo_devtools*
 /examples/iso-cube/build/
+
+!runtime/link/Link.gpe
+!runtime/link/Play.gpe
+
+/runtime/iso/studio/build/

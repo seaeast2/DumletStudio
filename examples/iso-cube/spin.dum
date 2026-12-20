@@ -1,6 +1,35 @@
-int spin(int turn, int tick, int unused);
+int beginFrame(int first, int second, int tile);
+int position(int x, int y, int z);
+int boxFace(int face, int color);
+int drawBox(int size, int turn);
+int drawRect(int width, int height, int color);
+int present(int delay);
+
 int main() {
+    boxFace(0, 65298);
+    boxFace(1, 13054);
+    boxFace(2, 64074);
+    boxFace(3, 7801);
+    boxFace(4, 39278);
+    boxFace(5, 4712);
     int t = 0;
-    while (spin(t / 3 % 16, t, 0) == 0) t = (t + 1) % 480;
+    int done = 0;
+    while (done == 0) {
+        int turn = t / 3 % 16;
+        beginFrame(4292, 6503, 35);
+        position(160, 0, 258);
+        drawBox(94, turn);
+        position(209, 0, 158);
+        drawBox(60, -turn);
+        int i = 0;
+        while (i < 16) {
+            position(34 + i * 16, 219, 0);
+            if (i == turn) drawRect(12, 3, 65298);
+            else drawRect(12, 3, 17290);
+            i = i + 1;
+        }
+        done = present(45);
+        t = (t + 1) % 480;
+    }
     return 0;
 }

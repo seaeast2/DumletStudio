@@ -1,0 +1,36 @@
+// Move the crystal with the stick. The beacon is a Godot prop.
+int main() {
+    int id=previewScene();
+    if (id==0) id=projectSetting(0);
+    sceneOpen(id,256,256);
+    for (int i=0; i<markerValue(0,-1,0); i++) {
+        if (markerValue(0,i,0)==0) putBody(-1,256+markerValue(0,i,1),256+markerValue(0,i,2),i,1);
+    }
+    int tick=0;
+    int speed=3;
+    while (true) {
+        if (wantsFrame(id)!=0) {
+            int x=bodyX(-1); int z=bodyZ(-1);
+            beginView(x,z-40,tick,0,2709570,1);
+            worldOp(4,x,z,20,0,-1);
+            worldOp(2,0,0,0,0,0);
+            worldOp(3,0,0,0,0,0);
+            modelOp(0,x,5,z,32,tick/3);
+            uiString("BEACON    /    MOVE     B EXIT",12,9,1,65535,0);
+            endView();
+        }
+        int keys=inputFrame();
+        if (keys<0 || (keys&32)!=0) return 0;
+        int dx=0; int dz=0;
+        if ((keys&1)!=0) dx=-speed;
+        if ((keys&2)!=0) dx=speed;
+        if ((keys&4)!=0) dz=-speed;
+        if ((keys&8)!=0) dz=speed;
+        contactBegin();
+        slide(-1,dx,dz);
+        syncBodies();
+        contactEnd(0);
+        tick++;
+    }
+    return 0;
+}

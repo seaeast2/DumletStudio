@@ -1,0 +1,244 @@
+enum {MODEL_COUNT=64};
+enum {LIGHT_OFF,LIGHT_STATIC,LIGHT_FULL};
+static IsoCanvas image,back;
+static IsoMesh model[MODEL_COUNT];
+typedef struct {int16_t id,x,y,z,size,turn;} Placement;
+static Placement layout[64];
+static int placed,modelCount,fontCount,messageCount;
+static unsigned char glyph[95][11];
+static uint16_t hangul[384][13];
+static struct {char key[128],value[160];} messages[512];
+static char prefPath[96],prefTmp[104];
+static SkRig rig;
+static SkPose actorPose;
+static int tick,floorRGB[3],floorStyle,animated,lightPath=LIGHT_FULL,lightPreview,contrast;
+static int perspectiveView,inFrame,modelPass,rendererLock,rendererError;
+static int poseX,poseY,poseZ,poseTurn,poseSize,poseCeiling;
+static int clipSet=-1,clipId,clipTime,stride,flash,poseSlot;
+static IsoPoint anchors[7];
+#include "audio.inc"
+#include "settings.inc"
+#include "light.h"
+static LtLamp dynamicLamp;
+#include "layers.inc"
+#include "canvas.inc"
+#include "terrain.inc"
+#include "lighting.inc"
+#include "ground.inc"
+#include "visibility.inc"
+#include "pose.inc"
+#include "shade.inc"
+#include "effects.inc"
+
+static int layoutValue(int i,int field){
+    if(i<0)return placed;
+    if(i>=placed)return -1;
+    Placement m=layout[i];
+    switch(field){
+    case 0:return m.id;
+    case 1:return m.x;
+    case 2:return m.y;
+    case 3:return m.z;
+    case 4:return m.size;
+    case 5:return m.turn;
+    }
+    return -1;
+}
+static int validShape(int id){return (unsigned)id<(unsigned)modelCount||(id>=WALL && id<MAX_SHAPES);}
+static int instanceOp(int id,int x,int y,int z,int size,int dir){
+    if(!validShape(id)||size<1||size>256||x<0||x>=WIDTH||z<0||z>=LENGTH||y< -512||y>512)
+        return fault("instance outside grid");
+    prop(z/512*5+x/512,id,x,y,z,size,dir&15);
+    return 0;
+}
+// Optional masked instances. Submission order and visibility are script-owned.
+static Placement group[32];
+static uint8_t groupTier[32];
+static int groupCount;
+static void resetView(void){
+    groupCount=0;
+    memset(groupTier,0,sizeof groupTier);
+    groundTheme=-1;staticDirty=1;memset(used,0,sizeof used);
+    memset(anchors,0,sizeof anchors);
+    detailReset();resetEffects();dynamicLamp.power=0;
+}
+static void triggerEffect(int x,int z){scatter(x,3,z,HEART,16);}
+static int configuration(int key,int value,int apply){
+    if(apply==2){storePrefs();return prefError;}
+    if((unsigned)key>=PREFS)return -1;
+    if(apply==1 && value>=-1 && value<=1)changePref(key,value);
+    return prefs[key];
+}
+static int poseCommand(int set,int clip,int frame,int step,int hit,int slot){
+    if(set>=SK_SETS||clip<0||clip>=SK_ACTIONS||frame<0||slot>=16)return fault("pose parameters");
+    clipSet=set;clipId=clip;clipTime=frame;stride=clamp(step,-64,64);flash=hit;
+    poseSlot=slot<0?-1:slot%8;poseCeiling=slot<8?2:1;
+    return 0;
+}
+static int modelCommand(int id,int x,int y,int z,int size,int dir){
+    if(!inFrame||!modelPass||!validShape(id)||size<1||size>256||x< -4096||x>4096||z< -4096||z>4096||y< -512||y>512)
+        return fault("model parameters");
+    dir&=15;
+    int set=clipSet,step=stride,hit=flash;
+    clipSet=-1;stride=flash=0;
+    if(!perspectiveView){
+        if(gpu)iso_gl_mesh(shape(id),x,y,z,size,dir,step,hit);
+        else iso_draw(&image,shape(id),x,y,z,size,dir,step,hit);
+        return 1;
+    }
+    if(set<0||id>=modelCount||!rig.weights[id])return fieldMesh(id,x,y,z,size,dir,step,hit);
+    if(!visible(x-camX,y-size,z-camZ,2*size,3*size,0)){stats.total++;return 0;}
+    if(!sk_sample(&rig,&actorPose,model+id,id,set,clipId,clipTime))
+        return fieldMesh(id,x,y,z,size,dir,step,hit);
+    poseX=x;poseY=y;poseZ=z;poseTurn=dir;poseSize=size;
+    stats.total++;animated=1;
+    dynamicDetail(id,actorPose.points,x,y,z,size,dir,hit,poseSlot);
+    animated=0;
+    anchors[2]=(IsoPoint){x,y+size/2,z};
+    for(int i=0;i<SK_SOCKETS;i++)anchors[3+i]=socketWorld(actorPose.sockets+i);
+    return 1;
+}
+static int backdropKey;
+static int drawCommand(int op,int x,int y,int w,int h,int color){
+    if(!inFrame || x< -8192||x>8192||y< -8192||y>8192||w< -8192||w>8192||h< -8192||h>8192)return fault("canvas bounds");
+
+    switch(op){
+    case 4:
+        if(perspectiveView||modelPass||x<1)return fault("backdrop cache key");
+        if(layers.active){
+            if(cachedBackdrop(x)){showBackdrop(x);return 1;}
+            layers.scene=0;
+        }else if(backdropKey==x){memcpy(image.rgb,back.rgb,sizeof image.rgb);return 1;}
+        return 0;
+    case 5:
+        if(layers.active)showBackdrop(x);
+        else {memcpy(back.rgb,image.rgb,sizeof image.rgb);backdropKey=x;}
+        return 0;
+    case 0:box(x,y,w,h,color);break;
+    case 1:line(x,y,w,h,color);break;
+    case 2:if(w>0&&h>0&&w<=128&&h<=128)oval(x,y,w,h,color);break;
+    case 3:panel(x,y,w,h);break;
+    default:return fault("canvas command");
+    }
+    return 0;
+}
+static int uiString(int address,int x,int y,int size,int color,int align){
+    if(!inFrame||size<1||size>6)return fault("text size");
+    const char *label=dvm_string_data(vm->mem,address);
+    if(!label)return 0;
+    int width=measure(tr(label))*size;
+    if(align==1)x-=width/2;
+    if(align==2)x-=width;
+    text(x,y,size,color,label);
+    return width;
+}
+static void markerPass(void){
+    EACH_MARKER(i){
+        Marker *m=level->items+i;
+        if(m->kind!=LV_PROP&&m->kind!=LV_NPC)continue;
+        Marker copy=*m;
+        if(watch[i].actor.vm)copy.d=(m->d&~3)|watch[i].policy;
+        if(watch[i].clip && rig.weights[m->a]){
+            poseCommand(0,SK_HIT,6-watch[i].clip,0,1,-1);
+            modelCommand(m->a,siteX+m->x,0,siteZ+m->z,m->b,m->c);
+        }else fieldDetail(m->a,siteX+m->x,0,siteZ+m->z,m->b,m->c,0,0,&markerTier[i],&copy);
+    }
+}
+static int worldCommand(int op,int x,int z,int w,int h,int c){
+    if(op==11){
+        if(!level||!validShape(x)||z<0||z>=WIDTH||w<0||w>=LENGTH||h<1||h>256||groupCount==32)
+            return fault("group instance");
+        group[groupCount]=(Placement){x,z,0,w,h,c&15};
+        return groupCount++;
+    }
+    if(op==10){score(x);return 0;}
+    if(op==6){
+        dynamicLamp=(LtLamp){x,h,z,clamp(w,1,128),c>>16,(c>>8)&255,c&255,180,0,1};
+        return 0;
+    }
+    if(!inFrame)return fault("draw outside view");
+    switch(op){
+    case 0:if(w>0&&w<=512)fieldRing(x,z,w,c);break;
+    case 1:fieldLine(x,z,w,h,c);break;
+    case 2:
+        if(modelPass)return fault("duplicate model pass");
+        beforeModels(perspectiveView);modelPass=1;break;
+    case 12:
+        if(!modelPass||!perspectiveView)return fault("group pass");
+        for(int i=0;i<groupCount;i++)if(!((unsigned)x&(1u<<i))){
+            Placement m=group[i];
+            fieldDetail(m.id,m.x,0,m.z,m.size,m.turn,0,0,&groupTier[i],NULL);
+        }
+        break;
+    case 3:
+        if(!modelPass||!perspectiveView)return fault("scenery pass");
+        sceneryPass();markerPass();break;
+    case 4:
+        if(lightPath&&w>0&&w<=96)contactShade(x,z,w,clamp(h,0,36),c>=0&&level&&c<level->info.count?level->items+c:NULL);
+        break;
+    case 5:
+        if(!poseSize||!modelPass||x<0||x>=SK_SOCKETS||z<0||z>=modelCount||w<1||w>256)return fault("attachment");
+        accessory(z,actorPose.sockets+x,w,h&15);break;
+    case 7:fx_draw(&particles,&image,camX,camZ,gpu);break;
+    case 8:
+        for(int i=0;i<48;i++)if(shot[i].ttl){
+            IsoPoint p=project(shot[i].x/4,w,shot[i].z/4);
+            oval(p.x,p.y,4,4,x);oval(p.x,p.y,2,2,z);
+        }
+        break;
+    case 9:
+        if(level && x<level->info.count && (x<0 || level->items[x].kind==LV_NPC)){
+            const char *msg=x<0?level->info.title:level->items[x].text;
+            if(h)center(w,1,c,msg);else text(z,w,1,c,msg);
+        }
+        break;
+    default:return fault("world command");
+    }
+    return 0;
+}
+static int beginView(int x,int z,int time,int theme,int tintRGB,int flags){
+    if(inFrame)return fault("nested view");
+    inFrame=1;modelPass=0;poseSize=0;clipSet=-1;flash=stride=0;
+    tick=time;camX=x;camZ=z;perspectiveView=flags&1;
+    if(layers.active)layerStart();
+    if(perspectiveView){
+        if(!level)return fault("scene missing");
+        backdropKey=0;
+        if(floorRGB[0]!=(tintRGB>>16)||floorRGB[1]!=((tintRGB>>8)&255)||floorRGB[2]!=(tintRGB&255))groundTheme=-1;
+        floorStyle=theme;
+        for(int j=0;j<3;j++)floorRGB[j]=(tintRGB>>(16-8*j))&255;
+        if(layers.active)residentGround();else {ground();lightFloor();}
+        dynamicLamp.power=0;
+        if(lightPath)EACH_MARKER(i){
+            Marker *m=level->items+i;
+            if(m->kind==LV_PROP||m->kind==LV_NPC)contactShade(siteX+m->x,siteZ+m->z,clamp(m->b/3,5,25),0,m);
+        }
+        missileShadows();
+        if(debugPhysics){
+        for(int id=0;id<PH_MAX;id++)if(physics.active[id/64]&(UINT64_C(1)<<(id&63))){
+            PhBody *b=physics.body+id;
+            int color=b->kind==PH_SOLID?0xf800:id>=64?0xffe0:0x07ff;
+            if(b->r)fieldRing(b->x,b->z,b->r,color);
+            else if(abs(b->x-camX)<500 && abs(b->z-camZ)<500){
+                fieldLine(b->x,b->z,b->right,b->z,color);
+                fieldLine(b->x,b->back,b->right,b->back,color);
+                fieldLine(b->x,b->z,b->x,b->back,color);
+                fieldLine(b->right,b->z,b->right,b->back,color);
+            }
+        }
+    }
+
+    }else{
+        memset(image.rgb,0,sizeof image.rgb);
+        if(!gpu)memset(image.z,0x80,sizeof image.z);
+        if(layers.active)layers.scene=1;
+    }
+    return 0;
+}
+static int endView(void){
+    if(!inFrame)return fault("missing view");
+    if(!modelPass)worldCommand(2,0,0,0,0,0);
+    if(gpu&&!(layers.active?finishLayers():iso_gl_end(&image)))return fault("render failed");
+    inFrame=0;frames++;
+    return 0;
+}
