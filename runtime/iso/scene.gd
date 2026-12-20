@@ -5,10 +5,12 @@ func _initialize():
     var args := OS.get_cmdline_user_args()
     if args.size() == 2 and args[0] == "meshes":
         quit(0 if meshes(args[1]) else 1)
+    elif args.size() == 3 and args[0] == "backdrop":
+        quit(0 if backdrop(args[1],args[2]) else 1)
     elif args.size() == 3 and args[0] == "export":
         quit(0 if export_layout(args[1],args[2]) else 1)
     else:
-        push_error("Expected meshes BANK or export SCENE OUTPUT")
+        push_error("Expected meshes BANK or export SCENE OUTPUT or backdrop IMAGE OUTPUT")
         quit(1)
 
 func signed16(f: FileAccess) -> int:
@@ -23,7 +25,7 @@ func meshes(bank: String) -> bool:
     while f.get_position() < f.get_length():
         var nv := f.get_16()
         var nf := f.get_16()
-        if nv < 1 or nv > 1024 or nf < 1 or nf > 4096 or f.get_length()-f.get_position() < 6*nv+8*nf:
+        if nv < 1 or nv > 4096 or nf < 1 or nf > 8192 or f.get_length()-f.get_position() < 6*nv+8*nf:
             return false
         var points := PackedVector3Array()
         for i in nv:
@@ -84,3 +86,21 @@ func collect(node: Node,t: Transform3D,rows: PackedInt32Array) -> bool:
     for child in node.get_children():
         if not collect(child,t,rows): return false
     return true
+
+# Produce the little-endian RGB565 buffer used by both render paths.
+func backdrop(path: String, output: String) -> bool:
+    var bitmap := Image.load_from_file(path)
+    if not bitmap or bitmap.is_empty(): return false
+    var w := bitmap.get_width()
+    var h := bitmap.get_height()
+    var unit := mini(w / 4, h / 3)
+    if unit < 1: return false
+    bitmap = bitmap.get_region(Rect2((w-unit*4)/2, (h-unit*3)/2, unit*4, unit*3))
+    bitmap.convert(Image.FORMAT_RGB8)
+    bitmap.resize(320,240,Image.INTERPOLATE_LANCZOS)
+    var rgb := bitmap.get_data()
+    var file := FileAccess.open(output,FileAccess.WRITE)
+    if not file: return false
+    for i in range(0,rgb.size(),3):
+        file.store_16(((rgb[i] >> 3) << 11) | ((rgb[i+1] >> 2) << 5) | (rgb[i+2] >> 3))
+    return file.get_error() == OK

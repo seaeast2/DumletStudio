@@ -5,6 +5,91 @@ const LEVEL = preload("level.gd")
 const MARKER = preload("marker.gd")
 const DIR = "res://levels/"
 var menu: PopupMenu
+var comparison: HBoxContainer
+var live: SubViewport
+var game_camera: Camera3D
+var snapshot: TextureRect
+var last_view
+var status: Label
+var open_requested=OS.get_cmdline_user_args().has("--dumlet-compare")
+var build_pid=-1
+
+func create_comparison():
+    comparison=HBoxContainer.new()
+    comparison.add_theme_constant_override("separation",16)
+    var left=VBoxContainer.new()
+    comparison.add_child(left)
+    var label=Label.new()
+    label.text="Godot • Live scene"
+    left.add_child(label)
+    var container=SubViewportContainer.new()
+    left.add_child(container)
+    live=SubViewport.new()
+    live.size=Vector2i(320,240)
+    live.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
+    container.add_child(live)
+    game_camera=Camera3D.new()
+    game_camera.fov=rad_to_deg(2.0*atan(120.0/320.0))
+    game_camera.cull_mask=1
+    live.add_child(game_camera)
+    game_camera.current=true
+    var right=VBoxContainer.new()
+    comparison.add_child(right)
+    var title=Label.new()
+    title.text="Dumlet • Last PC build"
+    right.add_child(title)
+    snapshot=TextureRect.new()
+    snapshot.custom_minimum_size=Vector2(320,240)
+    snapshot.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+    right.add_child(snapshot)
+    var side=VBoxContainer.new()
+    comparison.add_child(side)
+    status=Label.new()
+    side.add_child(status)
+    var button=Button.new()
+    button.text="Save and rebuild"
+    button.pressed.connect(rebuild_view)
+    side.add_child(button)
+    add_control_to_bottom_panel(comparison,"Dumlet 3D")
+
+func rebuild_view():
+    if build_pid>0: return
+    var root=EditorInterface.get_edited_scene_root()
+    if root and root.get_script()==LEVEL and EditorInterface.save_scene()==OK:
+        var dir=ProjectSettings.globalize_path("res://")
+        build_pid=OS.create_process("make",["-C",dir,"levels-check"])
+        if build_pid<0: push_error("Could not start make")
+
+func _process(_delta):
+    if not comparison: return
+    if not open_requested and not comparison.is_visible_in_tree(): return
+    var root=EditorInterface.get_edited_scene_root()
+    if open_requested and root and root.get_script()==LEVEL:
+        open_requested=false
+        make_bottom_panel_item_visible(comparison)
+    if build_pid>0:
+        if OS.is_process_running(build_pid):
+            status.text="Building…"
+            return
+        build_pid=-1
+        last_view=null
+        if root and root.get_script()==LEVEL: root.preview()
+    if not root or root.get_script()!=LEVEL or not root.runtime_view:
+        last_view=null
+        snapshot.texture=null
+        live.get_parent().hide()
+        status.text="Open a built stage"
+        return
+    var data=root.runtime_view
+    if last_view==data: return
+    last_view=data
+    live.get_parent().show()
+    live.world_3d=root.get_world_3d()
+    game_camera.position=data.focus+Vector3(0,12,16)
+    game_camera.look_at(data.focus)
+    game_camera.current=true
+    snapshot.texture=ImageTexture.create_from_image(data.frame)
+    status.text="Stage %d • 320 × 240"%root.stage_id
 
 func _enter_tree():
     menu = PopupMenu.new()
@@ -22,6 +107,8 @@ func _enter_tree():
     menu.add_item("Play Current Level",4)
     menu.add_item("Validate Levels",5)
     menu.add_item("Lighting Preview",7)
+    menu.add_item("Compare Runtime Frame",9)
+    create_comparison()
     if ProjectSettings.get_setting("dumlet/physics/debug_preview",false):
         menu.add_item("Play with Colliders",6)
     menu.add_separator()
@@ -32,6 +119,9 @@ func _enter_tree():
     print("Dumlet Studio native 3D tools ready")
 
 func _exit_tree():
+    if comparison:
+        remove_control_from_bottom_panel(comparison)
+        comparison.queue_free()
     remove_tool_menu_item("Dumlet 3D")
 
 func action(id: int):
@@ -45,6 +135,9 @@ func action(id: int):
         return
     if not root or root.get_script()!=LEVEL:
         push_error("Open a scene in levels/ first")
+        return
+    if id==9:
+        make_bottom_panel_item_visible(comparison)
         return
     if id==3:
         create_level(root)

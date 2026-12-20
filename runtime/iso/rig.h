@@ -2,7 +2,7 @@
 #define STUDIO_RIG_H
 #include "iso.h"
 enum { SK_IDLE,SK_WALK,SK_ATTACK,SK_SKILL,SK_HIT,SK_DIE,SK_DASH,SK_ACTIONS };
-enum { SK_HAND,SK_SHIELD,SK_STRING,SK_SOCKETS,SK_BONES=32,SK_SETS=3,SK_MODELS=64 };
+enum { SK_HAND,SK_SHIELD,SK_STRING,SK_SOCKETS,SK_BONES=32,SK_SETS=3,SK_MODELS=ISO_MODEL_LIMIT };
 typedef struct { int r[3][3],t[3]; } SkMatrix;
 typedef struct { const unsigned char *keys; unsigned char frames,loop,tracks; } SkClip;
 typedef struct {
@@ -14,7 +14,7 @@ typedef struct {
     unsigned vertices[SK_MODELS];
 } SkRig;
 typedef struct {
-    IsoPoint points[1024];
+    IsoPoint points[ISO_VERTEX_LIMIT];
     SkMatrix sockets[SK_SOCKETS];
     SkMatrix legs[2];
     const SkClip *clip;

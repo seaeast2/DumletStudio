@@ -15,7 +15,7 @@ static func preview(id:int,mode:int,floor_quality:int,pixels:int):
     for i in id+1:
         nv=bank.get_16()
         var nf=bank.get_16()
-        if nv<1 or nv>1024 or nf<1 or nf>4096: return fallback
+        if nv<1 or nv>4096 or nf<1 or nf>8192: return fallback
         if i==id: fallback[1]=nf
         else: bank.seek(bank.get_position()+nv*6+nf*8)
     var best=0
@@ -28,7 +28,7 @@ static func preview(id:int,mode:int,floor_quality:int,pixels:int):
         f.get_8()
         var points=f.get_16()
         var n=f.get_16()
-        if n<1 or n>4096 or f.get_position()+9*n>f.get_length()-4: return fallback
+        if n<1 or n>8192 or f.get_position()+9*n>f.get_length()-4: return fallback
         if source==id and points==nv and tier>best and tier<=2-floor_quality and pixels<=limit:
             if (mode==0 and pixels<=(28 if tier==2 else 56)) or mode>tier:
                 best=tier

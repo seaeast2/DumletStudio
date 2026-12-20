@@ -172,7 +172,7 @@ typedef struct {
     GLushort *index;
     unsigned count;
 } Geometry;
-enum { CACHE_MAX=64, CACHE_BYTES=1024*1024, INDEX_MAX=4096*3 };
+enum { CACHE_MAX=64, CACHE_BYTES=1024*1024, INDEX_MAX=ISO_FACE_LIMIT*3 };
 static Geometry store[CACHE_MAX];
 static unsigned stored,geometryBytes;
 static Vertex batch[INDEX_MAX];
@@ -191,9 +191,9 @@ static Vertex colored(IsoPoint v,unsigned col){
 }
 static Geometry *get_geometry(const IsoMesh *m){
     for(unsigned i=0;i<stored;i++)if(store[i].mesh==m)return store+i;
-    if(stored>=CACHE_MAX || !m->nf || m->nf>4096 || m->nv>1024)return NULL;
-    GLushort head[1024];
-    memset(head,0xff,sizeof head);
+    if(stored>=CACHE_MAX || !m->nf || m->nf>ISO_FACE_LIMIT || m->nv>ISO_VERTEX_LIMIT)return NULL;
+    static GLushort head[ISO_VERTEX_LIMIT];
+    memset(head,0xff,m->nv*sizeof *head);
     unsigned count=0;
     for(unsigned i=0;i<m->nf;i++){
         IsoFace face=m->f[i];
@@ -226,7 +226,8 @@ static Geometry *get_geometry(const IsoMesh *m){
 // A flat triangle takes its color from its final vertex. Positions a and b
 // can always refer to the original vertices. Duplicate c only on collision.
 typedef struct {GLfixed x,y,z;GLubyte r,g,b,a;} WorldPoint;
-enum { WORLD_MAX=8192 };
+// A single flush must leave space for a whole mesh plus one copy per face.
+enum { WORLD_MAX=ISO_VERTEX_LIMIT+ISO_FACE_LIMIT };
 static WorldPoint worldPoints[WORLD_MAX];
 static unsigned worldCount,indexCount;
 static int meshPath;
@@ -292,8 +293,8 @@ static void draw_mesh(const IsoMesh *m,const IsoPoint *dynamic,int x,int y,int z
     const int s=sine[turn&15],c=sine[(turn+4)&15];
     const GLfixed model[]={c*size*4,0,-s*size*4,0, 0,size*512,0,0,
                            s*size*4,0,c*size*4,0, x*F,y*F,z*F,F};
-    if(!m->nf || m->nf>4096)return;
-    if(meshPath&&m->nv<=1024){
+    if(!m->nf || m->nf>ISO_FACE_LIMIT || m->nv>ISO_VERTEX_LIMIT)return;
+    if(meshPath){
         compactMesh(m,dynamic?dynamic:m->v,x,y,z,size,turn,stride,flash,model);
         return;
     }

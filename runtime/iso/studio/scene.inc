@@ -6,7 +6,7 @@ static int sceneOpen(int id,int x,int z){
     level=next;siteX=x;siteZ=z;opened=0;
     startPoint=markerOf(level,LV_START,0);
     memset(mob,0,sizeof mob);
-    memset(shot,0,sizeof shot);
+    memset(shot,0,sizeof shot);impactTags=0;
     buildContacts();
     resetView();
     if(!enterWatch())return fault("node initialization");
@@ -47,7 +47,9 @@ static int slide(int id,int x,int z){
     return 0;
 }
 static int addWall(int id,int x,int z,int halfX,int halfZ,int height){
-    if((unsigned)id>=16||halfX<1||halfZ<1||height<1)return fault("wall bounds");
+    if((unsigned)id>=PH_STATIC-32)return fault("wall slot");
+    if(!halfX&&!halfZ&&!height){ph_remove(&physics,32+id);return 0;}
+    if(halfX<1||halfZ<1||height<1)return fault("wall bounds");
     ph_set(&physics,32+id,(PhBody){x-halfX,z-halfZ,x+halfX,z+halfZ,0,0,height,WALL_BIT,31,PH_SOLID});
     return 0;
 }
@@ -74,11 +76,12 @@ static int contactEnd(int action){
 static int emitShot(int x,int z,int dx,int dz,int ttl){
     if(ttl<1||ttl>32767)return fault("projectile lifetime");
     for(int i=0;i<48;i++)if(!shot[i].ttl){
-        shot[i].x=x*4;shot[i].z=z*4;shot[i].dx=dx;shot[i].dz=dz;shot[i].ttl=ttl;return i;
+        shot[i]=(Missile){x*4,z*4,dx,dz,ttl,0,0,0};return i;
     }
     return -1;
 }
 static int stepShots(void){
+    impactTags=0;
     int hits=0;
     for(int i=0;i<48;i++)if(shot[i].ttl){
         int x=shot[i].x/4,z=shot[i].z/4;
@@ -87,7 +90,7 @@ static int stepShots(void){
         if(impact==1 && wallTime>=0)
             scatter(x+(shot[i].x/4-x)*wallTime/65536,10,z+(shot[i].z/4-z)*wallTime/65536,HIT_SPARK,6);
         if(impact)shot[i].ttl=0;
-        if(impact==2)hits++;
+        if(impact==2){hits++;impactTags|=1u<<shot[i].tag;}
     }
     return hits;
 }

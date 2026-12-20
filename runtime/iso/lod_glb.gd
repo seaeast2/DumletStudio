@@ -78,7 +78,7 @@ func bake(path):
             var c=(colors[i]*(0.82+0.39*n.normalized().dot(Vector3(-0.48,0.8,0.32)))).clamp()
             ids.append(((c.r8>>3)<<11)|((c.g8>>2)<<5)|(c.b8>>3))
             faces.append(ids)
-        if points.size()>1024 or faces.size()>4096:continue
+        if points.size()>4096 or faces.size()>8192:continue
         if faces.is_empty():return false
         var f=FileAccess.open(path,FileAccess.WRITE)
         if not f:return false

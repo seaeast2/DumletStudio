@@ -183,7 +183,7 @@ func encode(scene,bank):
         if src.get_available_bytes()<4: return fail("short bank")
         var nv=src.get_u16()
         var nf=src.get_u16()
-        if nv<1 or nv>1024 or nf>4096 or src.get_available_bytes()<6*nv+8*nf: return fail("bank limits")
+        if nv<1 or nv>4096 or nf>8192 or src.get_available_bytes()<6*nv+8*nf: return fail("bank limits")
         if meshes.has(id):
             var points=[]
             for i in nv: points.append(Vector3i(src.get_16(),src.get_16(),src.get_16()))

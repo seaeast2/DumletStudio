@@ -46,6 +46,10 @@ int nearMarker(int index);
 int sceneExists(int id);
 int projectX(int x,int y,int z);
 int projectY(int x,int y,int z);
+// Built-in shapes follow the imported model bank.
+int wallShape() { return 96; }
+int pineShape() { return 97; }
+int rockShape() { return 98; }
 int instanceOp(int id,int x,int y,int z,int size,int turn);
 int layoutValue(int index,int field);
 int projectSetting(int option);
@@ -60,3 +64,29 @@ int groupItem(int model,int x,int z,int size,int turn) {
     return worldOp(11,model,x,z,size,turn);
 }
 void drawGroup(int hidden) { worldOp(12,hidden,0,0,0,0); }
+
+// Configure after sceneOpen, before beginView. Coordinates are 16-unit cells.
+void paintFloor(int x,int z,int width,int depth,int slot) { worldOp(13,x,z,width,depth,slot); }
+void floorMaterial(int slot,int pattern,int baseRGB,int edgeRGB,int grain) { worldOp(14,slot,pattern,baseRGB,edgeRGB,grain); }
+
+// Commit pending wall removals with syncBodies(). Draw panels before models().
+void removeWall(int slot) { addWall(slot,0,0,0,0,0); }
+void translucentPanel(int x,int z,int endX,int endZ,int height,int alpha,int color) {
+    worldOp(15,x,z,endX,endZ,(height<<24)|(alpha<<16)|color);
+}
+
+// Orthographic turntable. A full turn is 256 steps, a quarter turn is 64.
+void previewModel(int id,int x,int y,int z,int size,int angle) {
+    worldOp(16,id,x,y,z,(size<<8)|(angle&255));
+}
+int previewAxis(int angle,int radius) {
+    return (worldOp(17,angle,0,0,0,0)*radius+8192)>>14;
+}
+
+// Tag 0 keeps the default palette. Bits 0..30 report all hits in the last step.
+void styleShot(int slot,int tag,int rim,int core) {
+    if (slot>=0) worldOp(18,slot,tag,rim,core,0);
+}
+int shotHits() { return worldOp(19,0,0,0,0,0); }
+// Fields are lifetime, world X/Z, quarter-unit velocity X/Z, and tag.
+int shotValue(int slot,int field) { return worldOp(20,slot,field,0,0,0); }

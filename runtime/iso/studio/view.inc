@@ -1,6 +1,7 @@
-enum {MODEL_COUNT=64};
+enum {MODEL_COUNT=ISO_MODEL_LIMIT};
 enum {LIGHT_OFF,LIGHT_STATIC,LIGHT_FULL};
 static IsoCanvas image,back;
+static uint16_t *backdropPixels;
 static IsoMesh model[MODEL_COUNT];
 typedef struct {int16_t id,x,y,z,size,turn;} Placement;
 static Placement layout[64];
@@ -23,6 +24,7 @@ static LtLamp dynamicLamp;
 #include "layers.inc"
 #include "canvas.inc"
 #include "terrain.inc"
+#include "panel.inc"
 #include "lighting.inc"
 #include "ground.inc"
 #include "visibility.inc"
@@ -56,6 +58,7 @@ static Placement group[32];
 static uint8_t groupTier[32];
 static int groupCount;
 static void resetView(void){
+    clearTerrain();
     groupCount=0;
     memset(groupTier,0,sizeof groupTier);
     groundTheme=-1;staticDirty=1;memset(used,0,sizeof used);
@@ -103,6 +106,12 @@ static int drawCommand(int op,int x,int y,int w,int h,int color){
     if(!inFrame || x< -8192||x>8192||y< -8192||y>8192||w< -8192||w>8192||h< -8192||h>8192)return fault("canvas bounds");
 
     switch(op){
+    case 6: // Reserved negative cache key for the project's opaque bitmap.
+        if(perspectiveView||modelPass)return fault("bitmap backdrop pass");
+        if(!backdropPixels)return 0;
+        if(!cachedBackdrop(-1))memcpy(image.rgb,backdropPixels,sizeof image.rgb);
+        if(layers.active)showBackdrop(-1);
+        return 1;
     case 4:
         if(perspectiveView||modelPass||x<1)return fault("backdrop cache key");
         if(layers.active){
@@ -111,6 +120,7 @@ static int drawCommand(int op,int x,int y,int w,int h,int color){
         }else if(backdropKey==x){memcpy(image.rgb,back.rgb,sizeof image.rgb);return 1;}
         return 0;
     case 5:
+        if(perspectiveView||modelPass||x<1)return fault("backdrop cache key");
         if(layers.active)showBackdrop(x);
         else {memcpy(back.rgb,image.rgb,sizeof image.rgb);backdropKey=x;}
         return 0;
@@ -136,6 +146,7 @@ static void markerPass(void){
     EACH_MARKER(i){
         Marker *m=level->items+i;
         if(m->kind!=LV_PROP&&m->kind!=LV_NPC)continue;
+        if(m->kind==LV_PROP&&!watch[i].actor.vm&&obscuresPlayer(m->a,siteX+m->x,0,siteZ+m->z,m->b))continue;
         Marker copy=*m;
         if(watch[i].actor.vm)copy.d=(m->d&~3)|watch[i].policy;
         if(watch[i].clip && rig.weights[m->a]){
@@ -145,6 +156,29 @@ static void markerPass(void){
     }
 }
 static int worldCommand(int op,int x,int z,int w,int h,int c){
+    // Tags are project-defined. Keep stepShots() compatible with untagged games.
+    if(op==18){
+        if((unsigned)x>=48||!shot[x].ttl||z<1||z>30)return fault("projectile style");
+        shot[x].tag=z;shot[x].rim=w;shot[x].core=h;return 0;
+    }
+    if(op==19)return (int)impactTags;
+    if(op==20){
+        if((unsigned)x>=48)return fault("projectile index");
+        Missile m=shot[x];
+        switch(z){
+        case 0:return m.ttl;
+        case 1:return m.x/4;
+        case 2:return m.z/4;
+        case 3:return m.dx;
+        case 4:return m.dz;
+        case 5:return m.tag;
+        default:return fault("projectile field");
+        }
+    }
+    if(op==13||op==14){
+        if(!level||inFrame)return fault("terrain setup outside scene");
+        return op==13?paintTerrain(x,z,w,h,c):setMaterial(x,z,w,h,c);
+    }
     if(op==11){
         if(!level||!validShape(x)||z<0||z>=WIDTH||w<0||w>=LENGTH||h<1||h>256||groupCount==32)
             return fault("group instance");
@@ -158,12 +192,18 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
     }
     if(!inFrame)return fault("draw outside view");
     switch(op){
+    case 16:return previewMesh(x,z,w,h,c);
+    case 17:return previewSine(x);
+    case 15:return worldPanel(x,z,w,h,c);
     case 0:if(w>0&&w<=512)fieldRing(x,z,w,c);break;
     case 1:fieldLine(x,z,w,h,c);break;
     case 2:
         if(modelPass)return fault("duplicate model pass");
         beforeModels(perspectiveView);modelPass=1;break;
     case 12:
+#ifndef _CAANOO_
+        if(editorPreview)previewGroup|=~(unsigned)x;
+#endif
         if(!modelPass||!perspectiveView)return fault("group pass");
         for(int i=0;i<groupCount;i++)if(!((unsigned)x&(1u<<i))){
             Placement m=group[i];
@@ -183,7 +223,10 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
     case 8:
         for(int i=0;i<48;i++)if(shot[i].ttl){
             IsoPoint p=project(shot[i].x/4,w,shot[i].z/4);
-            oval(p.x,p.y,4,4,x);oval(p.x,p.y,2,2,z);
+            if(shot[i].tag){
+                oval(p.x,p.y,5,5,0);oval(p.x,p.y,4,4,shot[i].rim);
+                box(p.x-1,p.y-1,3,3,shot[i].core);
+            }else{oval(p.x,p.y,4,4,x);oval(p.x,p.y,2,2,z);}
         }
         break;
     case 9:
@@ -235,10 +278,16 @@ static int beginView(int x,int z,int time,int theme,int tintRGB,int flags){
     }
     return 0;
 }
+#ifndef _CAANOO_
+#include "editor_preview.inc"
+#endif
 static int endView(void){
     if(!inFrame)return fault("missing view");
     if(!modelPass)worldCommand(2,0,0,0,0,0);
     if(gpu&&!(layers.active?finishLayers():iso_gl_end(&image)))return fault("render failed");
+#ifndef _CAANOO_
+    if(editorPreview&&perspectiveView&&exportViewport())return -1;
+#endif
     inFrame=0;frames++;
     return 0;
 }

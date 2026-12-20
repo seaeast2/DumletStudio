@@ -38,6 +38,12 @@ static uint32_t checksum(const void *buf,size_t length){
     while(length--)h=(h^(*b++))*16777619u;
     return h;
 }
+#ifndef _CAANOO_
+static int editorPreview;
+static unsigned previewGroup;
+#else
+#define editorPreview 0
+#endif
 static int soundOn,gpu,previewID,testing,smoke,compare;
 static int heroX,heroZ,camX,camZ,siteX,siteZ;
 static int dist(int x,int z){return sq(x-heroX)+sq(z-heroZ);}
@@ -45,7 +51,8 @@ static Level *level;
 static Marker *startPoint;
 static unsigned opened;
 static struct {int x,z,enabled;} mob[8];
-typedef struct {int x,z,dx,dz,ttl;} Missile;
+typedef struct {int x,z,dx,dz,ttl; unsigned tag; uint16_t rim,core;} Missile;
+static unsigned impactTags;
 static Missile shot[48];
 enum { MARGIN=24, WIDTH=2560, LENGTH=1536 };
 #define EACH_MARKER(i) for(int i=0;level && i<level->info.count;i++)

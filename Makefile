@@ -110,3 +110,9 @@ test-studio-player:
 .PHONY: studio-content-kit
 studio-content-kit:
 	python3 scripts/studio3d-kit.py
+
+.PHONY: test-mesh-limits
+test-mesh-limits:
+	mkdir -p build
+	gcc -m32 -O2 -Wall -Iruntime/iso tests/mesh-limits.c runtime/iso/iso.c runtime/iso/gles.c -lGLESv1_CM -lEGL -o build/mesh-limits
+	EGL_PLATFORM=surfaceless $(if $(wildcard build/mesa22/usr/lib/i386-linux-gnu/dri/swrast_dri.so),LD_LIBRARY_PATH=$(CURDIR)/build/mesa22/usr/lib/i386-linux-gnu LIBGL_DRIVERS_PATH=$(CURDIR)/build/mesa22/usr/lib/i386-linux-gnu/dri) ./build/mesh-limits

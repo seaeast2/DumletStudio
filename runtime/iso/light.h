@@ -6,7 +6,7 @@
 
 // Eight-unit spacing, including both edges of a 256-unit patch.
 // Positions are absolute. Adjacent map regions query the same sample.
-enum { LT_SIDE=33, LT_STEP=8, LT_MAX=33, LT_WALLS=48 };
+enum { LT_SIDE=33, LT_STEP=8, LT_MAX=33, LT_WALLS=64 };
 typedef struct { int x,z,right,back,bottom,top; } LtWall;
 typedef struct { int x,y,z,r,red,green,blue,power,pulse,dynamic; } LtLamp;
 typedef struct {

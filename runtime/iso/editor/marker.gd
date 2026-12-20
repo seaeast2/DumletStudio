@@ -148,7 +148,7 @@ const LodView=preload("lod_view.gd")
 @export_range(0, 30000) var hp: int = 0
 @export_enum("Auto:-1","A:0","B:1","C:2","D:3","E:4") var boss: int = -1
 @export_enum("Auto:-1","A:0","B:1","C:2","D:3","E:4","F:5","G:6","H:7") var pattern: int = -1
-@export_range(1, 63) var model: int = 10:
+@export_range(1, 95) var model: int = 10:
     set(v):
         model = v
         update_shape()
@@ -285,6 +285,24 @@ func update_shape():
             pending_preview=true
             rebuild.call_deferred()
 
+# Preview the same default idle clip as the native marker pass.
+func preview_npc(view,rig_path):
+    if rig_path=="" or not ResourceLoader.exists(rig_path): return false
+    var actor=load(rig_path).instantiate()
+    var player=actor.find_child("*AnimationPlayer*",true,false)
+    var clip=ProjectSettings.get_setting("dumlet/editor/clips",["a","b","c"])[0]+"_idle"
+    var found=false
+    for m in actor.find_children("Model*","MeshInstance3D"):
+        m.visible=m.name==("Model%d"%model)
+        if m.visible: found=true
+    if not found or not player or not player.has_animation(clip):
+        actor.free()
+        return false
+    actor.scale=Vector3.ONE*height/16.0
+    view.add_child(actor)
+    player.play(clip)
+    return true
+
 func rebuild():
     pending_preview=false
     if not is_inside_tree(): return
@@ -328,6 +346,8 @@ func rebuild():
             player.play(clip)
             player.seek(player.get_animation(clip).length*preview_percent/100.0,true)
             player.pause()
+    elif kind==Kind.NPC and lod_mode==0 and preview_npc(view,rig_path):
+        pass
     elif kind in [Kind.NPC,Kind.PROP] and ResourceLoader.exists(path):
         var detail=LodView.preview(model,lod_mode,lod_minimum,lod_preview_pixels)
         view.mesh=detail[2] if detail[2] else load(path)
@@ -358,11 +378,17 @@ func rebuild():
         if kind==Kind.FLOOR:
             colors[kind]=[Color.GRAY,Color.SANDY_BROWN,Color.DODGER_BLUE,Color.INDIAN_RED][clampi(surface,0,3)]
         mat.albedo_color = Color(colors[clampi(kind,0,8)],0.55)
+        if kind==Kind.FLOOR and get_parent().get("runtime_view"):
+            mat.albedo_color.a=0.01
         shape.material = mat
         view.mesh = shape
         view.position.y = center_y + (0.1 if kind==Kind.TRIGGER else 0.0)
+    # Editor-only volumes and captions stay out of the game-camera comparison.
+    if kind in [Kind.FLOOR,Kind.BOX,Kind.TRIGGER,Kind.EXIT,Kind.BOSS,Kind.ENEMY,Kind.POINT_LIGHT]:
+        view.layers=1<<19
     add_child(view,false,Node.INTERNAL_MODE_BACK)
     var caption = Label3D.new()
+    caption.layers=1<<19
     caption.text = str(name)+suffix_lod
     caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     caption.fixed_size = true

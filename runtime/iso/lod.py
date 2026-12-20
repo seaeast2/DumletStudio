@@ -24,7 +24,7 @@ def read_bank(data):
     models = []
     while offset < len(data):
         n, f = st.unpack_from('<HH', data, offset)
-        if not 0 < n <= 1024 or not 0 < f <= 4096 or len(models) >= 64:
+        if not 0 < n <= 4096 or not 0 < f <= 8192 or len(models) >= 96:
             raise ValueError('model capacity')
         offset += 4
         points = list(st.iter_unpack('<hhh', data[offset:offset+6*n]))

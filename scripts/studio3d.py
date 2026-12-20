@@ -54,7 +54,7 @@ def godot(script,*args):
     cmd = 'source scripts/godot-env.sh; exec "$bin" --headless --path "$1" --script "$2" -- "${@:3}"'
     subprocess.run(['bash','-ec',cmd,'export',HERE,ISO/script,*map(str,args)],cwd=STUDIO,check=True,timeout=120)
 
-def asset_index(m):
+def asset_index(m, backdrop=b""):
     def optional(path,default):
         return Path(path).read_bytes() if Path(path).exists() else default
     labels = json.loads(optional('assets/localization.json',b'{}'))
@@ -68,7 +68,7 @@ def asset_index(m):
     names=[token(m[k]).encode() for k in ('bank','save','prefs')]
     if names[1]==names[2] or not names[1].endswith(b'.sav') or not names[2].endswith(b'.cfg'):
         raise ValueError('expected separate .sav and .cfg paths')
-    flags=bool(m.get('layout'))+2*bool(m.get('rig'))
+    flags=bool(m.get('layout'))+2*bool(m.get('rig'))+4*bool(backdrop)
     header=struct.pack('<4s6H64s48s48s48s',b'DST1',m['models'],m['required'],m['start'],flags,
                        len(extended)//26,len(labels),title,*names)
     out=bytearray(header+bitmap+extended+score)
@@ -76,7 +76,44 @@ def asset_index(m):
         key,text=k.encode(),v.encode()
         if b'\0' in key+text: raise ValueError('invalid translation')
         out.extend(bytes([len(key),len(text)])+key+text)
+    out.extend(backdrop)
     return out
+
+def bake_viewports(root, pc, files):
+    # Opt-in only. Never place editor resources or preview saves on the SD card.
+    dest=BUILD/'viewports'
+    dest.mkdir(exist_ok=True)
+    digest=hashlib.sha256(pc.read_bytes())
+    for name in files:
+        digest.update((root/name).read_bytes())
+    key=digest.digest()
+    levels=(root/'levels.bin').read_bytes()
+    if levels[:4]!=b'DLV3': raise ValueError('unsupported editor level format')
+    offset=8
+    scenes=[]
+    for _ in range(struct.unpack_from('<H',levels,4)[0]):
+        scene,count=struct.unpack_from('<HH',levels,offset)
+        scenes.append(scene)
+        offset+=46+88+92*count
+    stamp=dest/'digest'
+    if stamp.exists() and stamp.read_bytes()==key and all((dest/f'{i}.bin').is_file() for i in scenes):
+        return
+    env={k:v for k,v in os.environ.items() if not k.startswith(('STUDIO_', 'DUMLET_CAPTURE'))}
+    capture=root/'viewport.bin'
+    for scene in scenes:
+        capture.unlink(missing_ok=True)
+        result=subprocess.run([pc,'--editor-stage',str(scene)],cwd=root,env=env,timeout=10,
+                              stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+        if result.returncode or not capture.exists():
+            raise ValueError(f'Cannot preview stage {scene}: '+result.stderr.decode(errors='replace')[-300:])
+        capture.rename(root/f'view-{scene}.bin')
+    stamp.unlink(missing_ok=True)
+    for scene in scenes:
+        update(dest/f'{scene}.bin',(root/f'view-{scene}.bin').read_bytes())
+    for old in dest.glob('*.bin'):
+        if old.stem.isdecimal() and int(old.stem) not in scenes: old.unlink()
+    update(stamp,key)
+    print('DVP1 editor stages',len(scenes))
 
 def build(package):
     m=json.loads(source('project.json').read_text())
@@ -85,7 +122,7 @@ def build(package):
     bank=source('assets/'+token(m['bank']))
     if name in {'assets','game.vm','levels.bin','nodes.bin','rig.bin','layout.bin','lod.bin','package.zip'} or bank.name=='glyphs.bin':
         raise ValueError('project name or bank collides with a runtime resource')
-    if not (1<=m['models']<=64 and 1<=m['start']<=32767 and 0<=m['required']<=256):
+    if not (1<=m['models']<=96 and 1<=m['start']<=32767 and 0<=m['required']<=256):
         raise ValueError('invalid catalog bounds')
     for notice in m.get('licenses',[]):
         if not token(notice).lower().endswith('.txt') or notice==name:
@@ -104,7 +141,13 @@ def build(package):
         def export(script,*args): godot(script,*args)
         (root/'assets').mkdir()
         shutil.copyfile(bank,root/'assets'/bank.name)
-        (root/'assets/glyphs.bin').write_bytes(asset_index(m))
+        backdrop=b""
+        if m.get('backdrop'):
+            pixels=root/'backdrop.rgb565'
+            export('scene.gd','backdrop',res(source(m['backdrop'])),res(pixels))
+            backdrop=pixels.read_bytes()
+            if len(backdrop)!=320*240*2: raise ValueError('invalid backdrop')
+        (root/'assets/glyphs.bin').write_bytes(asset_index(m,backdrop))
         for n in m.get('licenses',[]): shutil.copyfile(source(token(n)),root/n)
         # The temporary directory is the entire candidate SD payload.
         subprocess.run([COMPILER,'--verify-ir','--opt=2','--regalloc=linear','-o',root/'game.vm',
@@ -125,6 +168,8 @@ def build(package):
         subprocess.run([pc,'--validate'],check=True,timeout=20)
         files=['game.vm','levels.bin','nodes.bin','lod.bin','assets/'+bank.name,'assets/glyphs.bin',
                *[f+'.bin' for f in ('layout','rig') if m.get(f)],*m.get('licenses',[])]
+        if m.get("editor_preview") is True:
+            bake_viewports(root,pc,files)
         if package:
             shutil.copy(TOOLS/'studio.gpe',root/(name+'.gpe'))
             files.append(name+'.gpe')

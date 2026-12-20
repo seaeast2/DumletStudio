@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "fx.h"
+#include "iso.h"
 
 // DLV2 adds eight collision bytes to each DLV1 record. Both target little-endian PC32 and ARM. Read only the declared records.
 enum { LV_START, LV_FLOOR, LV_BOX, LV_ENEMY, LV_BOSS, LV_NPC, LV_TRIGGER, LV_EXIT, LV_PROP, LV_EMITTER, LV_POINT_LIGHT };
@@ -13,8 +14,8 @@ typedef struct { int16_t kind,x,z,w,h,a,b,c,d; char text[64];
 typedef struct { int16_t id,count,quay; char title[40]; } LevelInfo;
 typedef struct { uint8_t ambient[3],opacity,receive; int8_t dx,dz; uint8_t gain[27][3]; } Sky;
 typedef struct { LevelInfo info; Marker *items; Sky sky; } Level;
-static uint8_t faceNormals[32768];
-static uint16_t normalOffset[64],normalCount[64];
+static uint8_t faceNormals[49152];
+static uint16_t normalOffset[ISO_MODEL_LIMIT],normalCount[ISO_MODEL_LIMIT];
 typedef char CheckLevelSizes[(sizeof(LevelInfo)==46 && sizeof(Marker)==92 && sizeof(Sky)==88)?1:-1];
 static Level catalog[256];
 static Marker records[2048];
@@ -67,7 +68,7 @@ static int validateLevel(Level *l,int models){
             if((unsigned)a>3||b<1||b>3||c<1||(waves[b]+=c)>8||(unsigned)m->d>30000)return 0;
             break;
         case LV_BOSS:
-            if(a< -1||a>4||b< -1||b>7||(unsigned)c>30000)return 0;
+            if(a< -1||a>7||b< -1||b>10||(unsigned)c>30000)return 0;
             bosses++;break;
         case LV_NPC:case LV_PROP:
             if(a<1||a>=models||b<1||b>128||(unsigned)c>15||(unsigned)m->d>11)return 0;
@@ -126,10 +127,10 @@ static int decodeLevels(FILE *f,int required,int models){
     }
     if(lit){
         uint16_t count;
-        if(!readLevelBytes(f,&count,2,&sum)||count>64||(count&&count!=models))return 0;
+        if(!readLevelBytes(f,&count,2,&sum)||count>ISO_MODEL_LIMIT||(count&&count!=models))return 0;
         unsigned offset=0;
         for(int i=0;i<count;i++){
-            if(!readLevelBytes(f,normalCount+i,2,&sum)||!normalCount[i]||normalCount[i]>4096||offset+normalCount[i]>sizeof faceNormals)return 0;
+            if(!readLevelBytes(f,normalCount+i,2,&sum)||!normalCount[i]||normalCount[i]>ISO_FACE_LIMIT||offset+normalCount[i]>sizeof faceNormals)return 0;
             normalOffset[i]=offset;
             if(!readLevelBytes(f,faceNormals+offset,normalCount[i],&sum))return 0;
             offset+=normalCount[i];

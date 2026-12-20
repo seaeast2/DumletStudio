@@ -110,7 +110,7 @@ func encode(root,path):
                 v=[m.enemy,m.wave,m.count,m.hp]
             4:
                 required[1]+=1
-                if m.boss< -1 or m.boss>4 or m.pattern< -1 or m.pattern>7 or m.hp<0 or m.hp>30000: return invalid("boss settings")
+                if m.boss< -1 or m.boss>7 or m.pattern< -1 or m.pattern>10 or m.hp<0 or m.hp>30000: return invalid("boss settings")
                 v=[m.boss,m.pattern,m.hp,0]
             5,8:
                 if m.model<1 or m.model>=models or m.height<1 or m.height>128: return invalid("model or height")
@@ -234,14 +234,14 @@ func bake_bank():
         data.put_16(0)
         return true
     var bank=FileAccess.open(path,FileAccess.READ)
-    if not bank or models>64: return invalid("invalid lighting bank")
+    if not bank or models>96: return invalid("invalid lighting bank")
     data.put_16(models)
     var faces=0
     for id in models:
         var n=bank.get_16()
         var count=bank.get_16()
         faces+=count
-        if n<1 or n>1024 or count<1 or count>4096 or faces>32768 or bank.get_position()+n*6+count*8>bank.get_length(): return invalid("invalid lighting geometry")
+        if n<1 or n>4096 or count<1 or count>8192 or faces>49152 or bank.get_position()+n*6+count*8>bank.get_length(): return invalid("invalid lighting geometry")
         var vertices=PackedVector3Array()
         for i in n:
             var v=bank.get_buffer(6)

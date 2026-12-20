@@ -1,5 +1,6 @@
 #ifndef STUDIO_ISO_H
 #define STUDIO_ISO_H
+enum { ISO_MODEL_LIMIT=96, ISO_VERTEX_LIMIT=4096, ISO_FACE_LIMIT=8192 };
 #include <stdint.h>
 #include <stdio.h>
 /* 320x240 renderer. World +z points toward the camera.

@@ -88,9 +88,20 @@ static void submit(int id,int x,int y,int z,int size,int dir,int stride,int flas
     const IsoMesh *m=detailModel(id,y,z,size,tier,marker,2);
     int transient=detailNormals!=NULL;
     stats.drawn++;stats.triangles+=m->nf;
+    // Skin only visible, rigged NPCs. Keep the marker's LOD and light normals.
+    int idle=marker && marker->kind==LV_NPC && id<modelCount && rig.weights[id] &&
+        sk_sample(&rig,&actorPose,model+id,id,0,SK_IDLE,(tick&0xffff)+(x&15));
+    animated=idle;
     m=lightMesh(m,id<MODEL_COUNT?id:-1,x,y+size/2,z,dir);
+    animated=0;
     detailNormals=NULL;
-    if(gpu&&(transient||m==&litCopy))iso_gl_transient(m,x-camX,y,z-camZ,size,dir,stride,flash && !prefs[FX]);
+    if(idle){
+        if(gpu)iso_gl_dynamic(m,actorPose.points,x-camX,y,z-camZ,size,dir,0);
+        else{
+            IsoMesh posed=*m;posed.v=actorPose.points;
+            iso_perspective(&image,&posed,x-camX,y,z-camZ,size,dir,0,0);
+        }
+    }else if(gpu&&(transient||m==&litCopy))iso_gl_transient(m,x-camX,y,z-camZ,size,dir,stride,flash && !prefs[FX]);
     else if(gpu)iso_gl_mesh(m,x-camX,y,z-camZ,size,dir,stride,flash && !prefs[FX]);
     else iso_perspective(&image,m,x-camX,y,z-camZ,size,dir,stride,flash && !prefs[FX]);
 }
@@ -105,6 +116,14 @@ static int fieldDetail(int id,int x,int y,int z,int size,int dir,int stride,int 
 }
 static int fieldMesh(int id,int x,int y,int z,int size,int dir,int stride,int flash){
     return fieldDetail(id,x,y,z,size,dir,stride,flash,NULL,NULL);
+}
+// Hide foreground scenery along the camera ray to the player. Extend the
+// old narrow-post test to wide silhouettes, including authored scenery.
+static int obscuresPlayer(int id,int x,int y,int z,int size){
+    if(size<36)return 0;
+    int radius=clamp(bounds[id].r*size/192,32,110);
+    int dz=z-heroZ;
+    return abs(x-heroX)<radius && dz>=32-radius && dz<y+size*4/3+radius;
 }
 static void sceneryPass(void){
     detailFrame();
@@ -130,7 +149,7 @@ static void sceneryPass(void){
         int i=nearCells[k];
         for(int j=decor[i][0].id==WALL;j<used[i];j++){
             Placement m=decor[i][j];
-            if(m.size>=36 && abs(m.x-heroX)<32 && m.z>=heroZ && m.z-heroZ<86)continue;
+            if(obscuresPlayer(m.id,m.x,m.y,m.z,m.size))continue;
             fieldDetail(m.id,m.x,m.y,m.z,m.size,m.turn,0,0,&decorTier[i][j],NULL);
         }
     }

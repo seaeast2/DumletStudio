@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <stdint.h>
 
-enum { LOD_MODELS=64, LOD_BUDGET=128*1024 };
+enum { LOD_MODELS=ISO_MODEL_LIMIT, LOD_BUDGET=128*1024 };
 typedef struct {
     IsoMesh mesh;
     long offset;

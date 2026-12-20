@@ -1,5 +1,5 @@
 static LtScene lights;
-static IsoFace litFaces[4096];
+static IsoFace litFaces[ISO_FACE_LIMIT];
 static IsoMesh litCopy;
 static unsigned char oriented[16][27];
 static LtLamp cachedStatic[LT_MAX];
@@ -23,7 +23,7 @@ static void setupLighting(void){
 static void lightWalls(void){
     LtWall next[LT_WALLS];
     int count=0;
-    for(int i=0;i<48;i++){
+    for(int i=0;i<PH_STATIC;i++){
         if(!(physics.active[0]&(UINT64_C(1)<<i)))continue;
         const PhBody *b=physics.body+i;
         if(b->kind!=PH_SOLID||(i<32&&level&&i<level->info.count&&!level->items[i].cast))continue;
@@ -110,7 +110,7 @@ static void floorSpans(IsoCanvas *canvas,int dynamic){
 static void lightFloor(void){floorSpans(&image,1);}
 static const uint8_t *detailNormals;
 static const IsoMesh *lightMesh(const IsoMesh *src,int id,int x,int y,int z,int dir){
-    if(!level||!lightPath||src->nf>4096)return src;
+    if(!level||!lightPath||src->nf>ISO_FACE_LIMIT)return src;
     int r=0,g=0,b=0;
     for(int j=0;j<lights.count;j++){
         LtLamp *l=lights.lamp+lights.list[j];
@@ -122,7 +122,7 @@ static const IsoMesh *lightMesh(const IsoMesh *src,int id,int x,int y,int z,int 
     }
     // Keep character silhouettes readable in deep ambient shade.
     int actor=animated;
-    const uint8_t *normal=detailNormals?detailNormals:(unsigned)id<64&&normalCount[id]==src->nf?faceNormals+normalOffset[id]:NULL;
+    const uint8_t *normal=detailNormals?detailNormals:(unsigned)id<ISO_MODEL_LIMIT&&normalCount[id]==src->nf?faceNormals+normalOffset[id]:NULL;
     litCopy=*src;litCopy.f=litFaces;
     for(unsigned i=0;i<src->nf;i++){
         IsoFace f=src->f[i];

@@ -181,6 +181,12 @@ int main(int argc,char **argv){
     if(argc>1){
         const char *opt=argv[1];
         if(!strcmp(opt,"--validate")){nodeClose();return 0;}
+#ifndef _CAANOO_
+        if(!strcmp(opt,"--editor-stage")&&argc==3){
+            previewID=atoi(argv[2]);if(!lookupLevel(previewID))return 2;
+            editorPreview=testing=maxFrames=1;force=0;
+        }else
+#endif
         if(!strcmp(opt,"--stage")&&argc==3){
             previewID=atoi(argv[2]);if(!lookupLevel(previewID))return 2;
             strcpy(savePath,"preview.sav");
@@ -201,9 +207,10 @@ int main(int argc,char **argv){
     if(!testing&&!compare)readPrefs();
 
     if(getenv("STUDIO_CPU"))force=0;
-    if(!startDisplay(force))return compare?68:5;
+    if(!editorPreview&&!startDisplay(force))return compare?68:5;
     frameStart=millis();
     int rc=runScript();
+    free(backdropPixels);
     if(replay){
         if(recorded!=-1||fgetc(replay)!=EOF)rc=1;
         if(!rc)printf("matched ticks=%d fields=18 frames=%d\n",elapsed,frames);

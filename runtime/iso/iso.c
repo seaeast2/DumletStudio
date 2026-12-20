@@ -7,7 +7,7 @@ void iso_free(IsoMesh *m){
 /* Little endian bank. Each mesh stores two u16 counts then vertices and faces. */
 int iso_read(FILE *in,IsoMesh *m){
     uint16_t count[2];
-    if(fread(count,2,2,in)!=2 || !count[0] || count[0]>1024 || count[1]>4096) return 0;
+    if(fread(count,2,2,in)!=2 || !count[0] || count[0]>ISO_VERTEX_LIMIT || count[1]>ISO_FACE_LIMIT) return 0;
     m->nv=count[0]; m->nf=count[1];
     m->v=calloc(m->nv,sizeof *m->v);
     m->f=calloc(m->nf,sizeof *m->f);
@@ -57,7 +57,8 @@ static void tri(IsoCanvas *dst,IsoPoint a,IsoPoint b,IsoPoint c,uint16_t rgb){
     }
 }
 static void draw(int perspective,IsoCanvas *dst,const IsoMesh *m,int x,int y,int z,int size,int turn,int stride,int flash){
-    IsoPoint p[1024];
+    static IsoPoint p[ISO_VERTEX_LIMIT];
+    if(m->nv>ISO_VERTEX_LIMIT || m->nf>ISO_FACE_LIMIT)return;
     int s=sine[turn&15],c=sine[(turn+4)&15];
     for(unsigned i=0;i<m->nv;i++){
         IsoPoint v=m->v[i];

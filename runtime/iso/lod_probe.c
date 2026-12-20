@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 static IsoCanvas ref,trial;
-static IsoMesh bank[64];
+static IsoMesh bank[ISO_MODEL_LIMIT];
 static SkRig rig;
 static SkPose pose;
 static int compare(const IsoMesh *a,const IsoMesh *b,int size){
@@ -39,7 +39,7 @@ int main(int argc,char **argv){
     FILE *f=fopen(argv[1],"rb");
     if(!f)return 2;
     unsigned count=0;
-    while(count<64&&iso_read(f,bank+count))count++;
+    while(count<ISO_MODEL_LIMIT&&iso_read(f,bank+count))count++;
     fclose(f);
     if(strcmp(argv[2],"-")&&!sk_load(&rig,argv[2],argv[1],bank,count))return 3;
     for(unsigned i=0;i<count;i++){
@@ -50,8 +50,8 @@ int main(int argc,char **argv){
     unsigned short header[2];
     while(fread(header,4,1,stdin)==1){
         unsigned id=header[0],nf=header[1];
-        IsoFace faces[4096];
-        if(id>=count||!nf||nf>4096||fread(faces,8,nf,stdin)!=nf)return 4;
+        static IsoFace faces[ISO_FACE_LIMIT];
+        if(id>=count||!nf||nf>ISO_FACE_LIMIT||fread(faces,8,nf,stdin)!=nf)return 4;
         IsoMesh a=bank[id],b=a;b.f=faces;b.nf=nf;
         for(unsigned j=0;j<nf;j++)if(faces[j].a>=a.nv||faces[j].b>=a.nv||faces[j].c>=a.nv)return 5;
         static const int sizes[]={16,24,30,32,40,48,56,64,80,96};

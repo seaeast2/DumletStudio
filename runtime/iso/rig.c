@@ -78,7 +78,7 @@ static int decode(SkRig *r,const IsoMesh *models,unsigned count,uint32_t hash){
         p=take(&stream,4);
         if(!p)return 0;
         unsigned id=word(p),nv=word(p+2);
-        if(id>=count || id>=SK_MODELS || r->weights[id] || !nv || nv>1024 || nv!=models[id].nv)return 0;
+        if(id>=count || id>=SK_MODELS || r->weights[id] || !nv || nv>ISO_VERTEX_LIMIT || nv!=models[id].nv)return 0;
         p=take(&stream,3*nv);
         if(!p)return 0;
         r->weights[id]=p;r->vertices[id]=nv;

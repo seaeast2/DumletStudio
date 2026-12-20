@@ -9,6 +9,67 @@ static uint32_t noise(unsigned a){
 static int tint(int r,int g,int b,int add){
     return RGB(clamp(r+add,0,255),clamp(g+add,0,255),clamp(b+add,0,255));
 }
+// Authored terrain uses 16-unit cells. Unpainted cells keep the generated floor.
+static unsigned char painted[96][160];
+typedef struct {int pattern,base,edge,grain;} Material;
+static Material materials[4];
+static void clearTerrain(void){
+    memset(painted,0,sizeof painted);
+    memset(materials,0,sizeof materials);
+}
+static int paintTerrain(int x,int z,int w,int h,int k){
+    if((unsigned)k>=4||x<0||z<0||w<1||h<1||w>160||h>96||x>160-w||z>96-h)
+        return fault("terrain rectangle");
+    for(int j=z;j<z+h;j++)memset(painted[j]+x,k+1,w);
+    groundTheme=-1;
+    return 0;
+}
+static int setMaterial(int k,int pattern,int base,int edge,int grain){
+    if((unsigned)k>=4||(unsigned)pattern>6||(unsigned)base>0xffffff||
+       (unsigned)edge>0xffffff||(unsigned)grain>31)return fault("terrain material");
+    materials[k]=(Material){pattern,base,edge,grain};
+    groundTheme=-1;
+    return 0;
+}
+static int materialPixel(Material m,int x,int z,unsigned hash){
+    int u=x,v=z,accent=0,light=0;
+    int a=(int)(noise((x>>3)+16*(z>>3))&15)-8;
+    int wave=(sx[x>>3]+sx[((z>>3)+3)&15])/4;
+    switch(m.pattern){
+    case 1: // Staggered planks, grain and pairs of nails.
+        u=(x+((z>>3)&1)*32)&63;v=z&7;
+        accent=!v||!u;
+        light=(int)(noise((z>>3)*128+(x>>5))&15)-8+(v==1?12:0);
+        if((u==3||u==61)&&(v==2||v==6))light=32;
+        break;
+    case 2: // Mottled earth / foliage
+        light=a+(int)(noise((x>>2)+32*(z>>2))&7)-4;
+        accent=(hash&31)<2 || (a>4 && (hash&15)<4);
+        break;
+    case 3: // Ripples
+        v=(z+wave)&15;
+        light=a/2+v-8;
+        accent=v==0 && (noise((x>>4)+8*(z>>4))&3)!=0;
+        break;
+    case 4: // Veined rock
+        u=(x+z+wave+(int)(hash&1))&31;
+        v=(x-z+sx[(x>>3)&15]/3)&63;
+        accent=u<2||v<2;
+        light=a+((u<5||u>28||v<5||v>60)?20:0);
+        break;
+    case 5: // Diagonal cut stone
+        u=(x+z)&31;v=(x-z)&31;
+        accent=u<2||v<2;
+        light=a/2+(u==2||v==2?12:0);
+        break;
+    case 6: // Clouds
+        light=(sx[(x>>3)&15]+sx[(z>>3)&15])/2+a/2;
+        accent=light>8;
+        break;
+    }
+    int rgb=accent?m.edge:m.base;
+    return tint(rgb>>16,(rgb>>8)&255,rgb&255,light+((int)(hash&31)-16)*m.grain/16);
+}
 static void prepareGround(void){
     const int *p=floorRGB;
     groundTheme=floorStyle;
@@ -38,10 +99,12 @@ static void prepareGround(void){
         int joint=!(z&15)||!(px&31);
         v=(noise(((px>>5)&3)+(z>>4)*4)&15)-6;
         tile[3][z][x]=tint(p[0]+20,p[1]+12,p[2],grain+v+(joint?-20:0));
+        for(int i=0;i<4;i++)if(materials[i].pattern)
+            tile[i][z][x]=materialPixel(materials[i],x,z,h);
     }
 }
 static unsigned char land[96][160];
-static int terrainType(int row,int col,int theme){
+static int baseTerrainType(int row,int col,int theme){
         int x=col*16+8,z=row*16+8;
         int u=abs((x&511)-256),v=abs((z&511)-256);
         int k=1;
@@ -52,6 +115,12 @@ static int terrainType(int row,int col,int theme){
            (style==3 && u<152 && v<136 && (u<96 || v<80)))k=0;
         if(theme==0 && u>144 && v>144 && (u>208 || v>208))k=2;
         if(col==0||row==0||row==95||col==159)k=2;
+        if(painted[row][col])k=painted[row][col]-1;
+        return k;
+}
+static int terrainType(int row,int col,int theme){
+        int k=baseTerrainType(row,col,theme);
+        int x=col*16+8,z=row*16+8;
         if((x>>9)==(siteX>>9) && (z>>9)==(siteZ>>9)){
             EACH_MARKER(i){
                 Marker *m=level->items+i;

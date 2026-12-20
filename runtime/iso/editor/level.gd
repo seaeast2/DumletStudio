@@ -1,7 +1,14 @@
 @tool
 extends Node3D
 
-@export_range(1, 32767) var stage_id: int = 1
+const ViewData=preload("viewport_data.gd")
+var runtime_view
+var stamp=-1
+var cooldown=0.0
+@export_range(1, 32767) var stage_id: int = 1:
+    set(value):
+        stage_id=value
+        refresh_light()
 @export var stage_title: String = "New port"
 @export var use_quay: bool = true:
     set(value):
@@ -11,29 +18,51 @@ extends Node3D
 func _ready():
     if Engine.is_editor_hint(): preview.call_deferred()
 
+func _process(delta):
+    if not Engine.is_editor_hint(): return
+    cooldown-=delta
+    if cooldown>0: return
+    cooldown=0.12
+    var file=ViewData.path(stage_id)
+    var version=FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else 0
+    if version!=stamp: preview()
+    elif runtime_view: runtime_view.refresh(self)
+
 # Internal nodes have no owner and are excluded from saving and export.
 func preview():
     if not is_inside_tree(): return
     var old = get_node_or_null("_Backdrop")
     if old: old.free()
-    var base = MeshInstance3D.new()
-    base.name = "_Backdrop"
-    var shape = BoxMesh.new()
-    shape.size = Vector3(28,0.08,28)
-    var mat = StandardMaterial3D.new()
-    mat.albedo_color = Color(0.12,0.2,0.26)
-    shape.material = mat
-    base.mesh = shape
-    base.position.y = -0.06
-    add_child(base,false,Node.INTERNAL_MODE_BACK)
-    if use_quay and ResourceLoader.exists("res://quay.tscn"):
-        var quay = load("res://quay.tscn").instantiate()
-        for child in quay.get_children():
-            if not child is MeshInstance3D or child.name=="KeeperSpawn" or child.has_meta("preview_only"):
-                child.free()
-        base.add_child(quay)
+    var file=ViewData.path(stage_id)
+    stamp=FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else 0
     var env=lighting()
-    mat.albedo_color=Color(0.18,0.3,0.4)*env[0]
+    var base=null
+    runtime_view=null
+    if stamp:
+        var view=ViewData.new()
+        base=view.read_stage(stage_id)
+        if base:
+            runtime_view=view
+            view.refresh(self)
+    if not base:
+        base=MeshInstance3D.new()
+        var shape=BoxMesh.new()
+        shape.size=Vector3(28,0.08,28)
+        var mat=StandardMaterial3D.new()
+        mat.albedo_color=Color(0.18,0.3,0.4)*env[0]
+        shape.material=mat
+        base.mesh=shape
+        base.position.y=-0.06
+        if use_quay and ResourceLoader.exists("res://quay.tscn"):
+            var quay=load("res://quay.tscn").instantiate()
+            for child in quay.get_children():
+                if not child is MeshInstance3D or child.name=="KeeperSpawn" or child.has_meta("preview_only"):
+                    child.free()
+            base.add_child(quay)
+    base.name="_Backdrop"
+    add_child(base,false,Node.INTERNAL_MODE_BACK)
+    for child in get_children():
+        if child.get("kind")==1 and child.has_method("update_shape"): child.update_shape()
     var sun=DirectionalLight3D.new()
     sun.light_color=env[1]
     sun.light_energy=env[3]

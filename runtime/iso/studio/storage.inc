@@ -13,6 +13,7 @@ static int readWords(int backup){
     return wordCount=ok?n/4:0;
 }
 static int writeWords(int count,int rotate){
+    if(editorPreview)return 1;
     if(count<1||count>256)return fault("save length");
     char tmp[128],backup[128];
     snprintf(tmp,sizeof tmp,"%s.tmp",savePath);
