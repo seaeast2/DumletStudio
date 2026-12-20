@@ -92,7 +92,7 @@ sha256sum -c "$archive.sha256" &&
   ./setup-dev.sh
 ```
 
-백업에는 작업 중인 소스, Git 이력과 Dumlet 서브모듈, SDK 원본, 설치된 도구와 빌드 캐시가 들어 있습니다. 복원 직후에는 서브모듈을 다른 버전으로 바꿀 필요가 없습니다. 현재 내장 DVM은 로컬 Dumlet 커밋 `fbb6f64`를 사용합니다. 필요하면 [서브모듈 복원 절차](vendor/README.md)를 참고하세요.
+백업에는 작업 중인 소스, Git 이력과 Dumlet 서브모듈, SDK 원본, 설치된 도구와 빌드 캐시가 들어 있습니다. 복원 직후에는 서브모듈을 다른 버전으로 바꿀 필요가 없습니다. 내장 DVM은 Dumlet의 `main`에 통합되어 있습니다. Studio에서 검증한 커밋은 `git ls-tree HEAD vendor/dumlet`으로 확인할 수 있습니다. 필요하면 [서브모듈 복원 절차](vendor/README.md)를 참고하세요.
 
 **인터넷이 없는 경우** 위 마지막 명령을 `./setup-dev.sh --offline`으로 바꾸세요. 이 모드는 APT 설치, Git 가져오기, Godot 및 godot-cpp 다운로드를 생략합니다. Ubuntu 시스템 패키지와 커널은 폴더 백업에 포함되지 않습니다. 새 PC에서 필요한 패키지가 빠져 있다면 먼저 네트워크에 연결해 일반 모드로 설치하세요.
 

@@ -16,25 +16,19 @@ Linux에서는 컴파일러와 DVM 실행기를 빌드한다. Studio의 SDL 플�
 
 Godot 확장은 `embed/build.mk`로 같은 인터프리터의 내장용 객체를 별도로 빌드한다. Studio 루트에서 `make test-dvm-embed`를 실행하면 내장 API와 중단·재개를 검사한다.
 
-### 내장 DVM 개발 버전 복원
-
-내장 API를 포함한 `fbb6f64`가 Dumlet 원격에 올라가기 전에는 이 작업 공간의 `build/dumlet-embedded.bundle`이 필요하다. 이 파일은 `1da005c` 이후의 여섯 커밋을 담은 증분 번들이다. 새 복제본에서 기존 `1da005c`를 받은 서브모듈에 로컬 변경이 없을 때 다음과 같이 복원한다. 번들은 새 Studio 루트의 `build/` 아래에 둔다.
-
-```bash
-git -C vendor/dumlet bundle verify "$PWD/build/dumlet-embedded.bundle"
-git -C vendor/dumlet fetch "$PWD/build/dumlet-embedded.bundle" studio-embedded-dvm
-git -C vendor/dumlet switch --detach fbb6f640071235ffd5b168da642e4971528266ab
-make test-dvm-embed
-```
-
 ## 버전 갱신
+
+내장 DVM은 Dumlet의 `main`에 포함되어 있다. `.gitmodules`의 `branch = main`은 원격 갱신에 사용할 브랜치를 지정한다. 일반 복제와 복원에서는 Studio에 기록된 커밋을 사용한다.
 
 Dumlet 소스를 수정할 때는 서브모듈에서 브랜치를 만들고 변경을 Dumlet 저장소에 먼저 반영한다. Studio에서 새 버전을 채택할 때는 다음 순서로 검증한다. 작업 중인 변경이 없는 상태에서 실행한다.
 
 ```bash
 git -C vendor/dumlet fetch origin
-git -C vendor/dumlet switch --detach origin/main
-./cloudpost.sh check
+git -C vendor/dumlet switch main
+git -C vendor/dumlet pull --ff-only origin main
+make test-dvm-embed check test-dumlet-godot
+make test-dumlet-editor  # 그래픽 환경 필요
+make pc32 arm  # 32비트 SDL 및 GPH SDK 필요
 git add vendor/dumlet
 git diff --cached --submodule
 ```

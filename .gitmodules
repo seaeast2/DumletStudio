@@ -1,3 +1,4 @@
 [submodule "vendor/dumlet"]
 	path = vendor/dumlet
 	url = https://github.com/seaeast2/dumlet.git
+	branch = main
