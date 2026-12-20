@@ -1,0 +1,89 @@
+#include "iso.h"
+#include <stdlib.h>
+
+void iso_free(IsoMesh *m){
+    free(m->v); free(m->f); *m=(IsoMesh){0};
+}
+/* Little endian bank. Each mesh stores two u16 counts then vertices and faces. */
+int iso_read(FILE *in,IsoMesh *m){
+    uint16_t count[2];
+    if(fread(count,2,2,in)!=2 || !count[0] || count[0]>1024 || count[1]>4096) return 0;
+    m->nv=count[0]; m->nf=count[1];
+    m->v=calloc(m->nv,sizeof *m->v);
+    m->f=calloc(m->nf,sizeof *m->f);
+    if(!m->v || !m->f || fread(m->v,sizeof *m->v,m->nv,in)!=m->nv ||
+       fread(m->f,sizeof *m->f,m->nf,in)!=m->nf) goto fail;
+    for(unsigned i=0;i<m->nv;i++){
+        IsoPoint p=m->v[i];
+        if(abs(p.x)>512 || abs(p.y)>512 || abs(p.z)>512) goto fail;
+    }
+    for(unsigned i=0;i<m->nf;i++){
+        IsoFace t=m->f[i];
+        if(t.a>=m->nv || t.b>=m->nv || t.c>=m->nv) goto fail;
+    }
+    return 1;
+fail:
+    iso_free(m); return 0;
+}
+static const int sine[16]={0,49,91,118,128,118,91,49,0,-49,-91,-118,-128,-118,-91,-49};
+/* Increment edge functions along scanlines. No per-pixel division. */
+static void tri(IsoCanvas *dst,IsoPoint a,IsoPoint b,IsoPoint c,uint16_t rgb){
+    int x0=a.x,x1=a.x,y0=a.y,y1=a.y;
+    if(b.x<x0)x0=b.x;
+    if(c.x<x0)x0=c.x;
+    if(b.x>x1)x1=b.x;
+    if(c.x>x1)x1=c.x;
+    if(b.y<y0)y0=b.y;
+    if(c.y<y0)y0=c.y;
+    if(b.y>y1)y1=b.y;
+    if(c.y>y1)y1=c.y;
+    if(x0<0)x0=0;
+    if(y0<0)y0=0;
+    if(x1>319)x1=319;
+    if(y1>239)y1=239;
+    int dx=b.x-a.x,dy=b.y-a.y,ex=c.x-a.x,ey=c.y-a.y;
+    int area=dx*ey-dy*ex;
+    if(!area)return;
+    int sign=area<0?-1:1;
+    dx*=sign;dy*=sign;ex*=sign;ey*=sign;area*=sign;
+    int depth=a.z+b.z+c.z;
+    for(int y=y0;y<=y1;y++){
+        int u=(x0-a.x)*ey-(y-a.y)*ex,v=(y-a.y)*dx-(x0-a.x)*dy;
+        for(int x=x0;x<=x1;x++,u+=ey,v-=dy){
+            if(u>=0 && v>=0 && u+v<=area && depth>=dst->z[y][x]){
+                dst->rgb[y][x]=rgb;dst->z[y][x]=depth;
+            }
+        }
+    }
+}
+static void draw(int perspective,IsoCanvas *dst,const IsoMesh *m,int x,int y,int z,int size,int turn,int stride,int flash){
+    IsoPoint p[1024];
+    int s=sine[turn&15],c=sine[(turn+4)&15];
+    for(unsigned i=0;i<m->nv;i++){
+        IsoPoint v=m->v[i];
+        if(v.y<48) v.z+=(v.x<0?-stride:stride)*(48-v.y)/48;
+        int xx=x+(((v.x*c+v.z*s)*size+8192)>>14);
+        int zz=z+(((v.z*c-v.x*s)*size+8192)>>14);
+        int yy=y+((v.y*size+64)>>7);
+        if(perspective)iso_project(xx,yy,zz,&p[i]);
+        else p[i]=(IsoPoint){xx,((zz*5-yy*6+4)>>3),zz*6+yy*5};
+    }
+    for(unsigned i=0;i<m->nf;i++){
+        IsoFace t=m->f[i];
+        if(perspective && (p[t.a].z==-32768 || p[t.b].z==-32768 || p[t.c].z==-32768))continue;
+        tri(dst,p[t.a],p[t.b],p[t.c],flash?0xffff:t.color);
+    }
+}
+
+int iso_project(int x,int y,int z,IsoPoint *out){
+    int d=1600-4*z-3*y;
+    if(d<200 || d>3200){*out=(IsoPoint){-4096,-4096,-32768};return 0;}
+    *out=(IsoPoint){160+1600*x/d,120+320*(3*z-4*y)/d,1600-d};
+    return 1;
+}
+void iso_draw(IsoCanvas *dst,const IsoMesh *mesh,int x,int y,int z,int size,int turn,int stride,int flash){
+    draw(0,dst,mesh,x,y,z,size,turn,stride,flash);
+}
+void iso_perspective(IsoCanvas *dst,const IsoMesh *mesh,int x,int y,int z,int size,int turn,int stride,int flash){
+    draw(1,dst,mesh,x,y,z,size,turn,stride,flash);
+}

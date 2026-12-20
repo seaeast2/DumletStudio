@@ -1,0 +1,86 @@
+# Bake the same triangle bank for Godot and export edited Node3D transforms.
+extends SceneTree
+
+func _initialize():
+    var args := OS.get_cmdline_user_args()
+    if args.size() == 2 and args[0] == "meshes":
+        quit(0 if meshes(args[1]) else 1)
+    elif args.size() == 3 and args[0] == "export":
+        quit(0 if export_layout(args[1],args[2]) else 1)
+    else:
+        push_error("Expected meshes BANK or export SCENE OUTPUT")
+        quit(1)
+
+func signed16(f: FileAccess) -> int:
+    var n := f.get_16()
+    return n if n < 32768 else n - 65536
+
+func meshes(bank: String) -> bool:
+    var f := FileAccess.open(bank,FileAccess.READ)
+    if not f: return false
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://models"))
+    var idx := 0
+    while f.get_position() < f.get_length():
+        var nv := f.get_16()
+        var nf := f.get_16()
+        if nv < 1 or nv > 1024 or nf < 1 or nf > 4096 or f.get_length()-f.get_position() < 6*nv+8*nf:
+            return false
+        var points := PackedVector3Array()
+        for i in nv:
+            points.append(Vector3(signed16(f),signed16(f),signed16(f))/128.0)
+        var st := SurfaceTool.new()
+        st.begin(Mesh.PRIMITIVE_TRIANGLES)
+        var mat := StandardMaterial3D.new()
+        mat.vertex_color_use_as_albedo = true
+        mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+        mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        st.set_material(mat)
+        for i in nf:
+            var face := [f.get_16(),f.get_16(),f.get_16()]
+            var c := f.get_16()
+            st.set_color(Color(float(c>>11)/31.0,float((c>>5)&63)/63.0,float(c&31)/31.0))
+            for v in face:
+                if v >= nv: return false
+                st.add_vertex(points[v])
+        if ResourceSaver.save(st.commit(),"res://models/m%d.res"%idx) != OK:return false
+        idx+=1
+    print("Studio 3D models: ",idx)
+    return idx>0
+
+func export_layout(path: String,output: String) -> bool:
+    var packed := load(path) as PackedScene
+    if not packed: return false
+    var scene := packed.instantiate()
+    var rows := PackedInt32Array()
+    var ok := collect(scene,Transform3D.IDENTITY,rows)
+    scene.free()
+    if not ok or rows.size()>64*6 or rows.is_empty():return false
+    var f := FileAccess.open(output,FileAccess.WRITE)
+    if not f:return false
+    f.store_16(rows.size()/6)
+    for n in rows:f.store_16(n&65535)
+    f.flush()
+    print("Studio 3D placements: ",rows.size()/6)
+    return f.get_error()==OK
+
+func collect(node: Node,t: Transform3D,rows: PackedInt32Array) -> bool:
+    if node is Node3D:
+        if not node.visible:return true
+        t=t*node.transform
+    if node is MeshInstance3D and not node.has_meta("preview_only"):
+        if not node.mesh:return false
+        var path: String=node.mesh.resource_path
+        var id:=path.get_file().get_basename().trim_prefix("m").to_int()
+        var s:=t.basis.get_scale()
+        var yaw:=atan2(t.basis.z.x,t.basis.z.z)
+        if path!="res://models/m%d.res"%id or not s.is_equal_approx(Vector3.ONE*s.x) or s.x<=0 or not t.basis.orthonormalized().is_equal_approx(Basis(Vector3.UP,yaw)):
+            push_error("Use a bank model, uniform positive scale and Y rotation: "+node.name)
+            return false
+        var pos:=t.origin*16.0+Vector3(160,0,210)
+        if pos.x < -64 or pos.x > 384 or abs(pos.y)>128 or pos.z < -64 or pos.z > 448 or s.x*16<1 or s.x*16>128:
+            push_error("Placement exceeds the native viewport bounds: "+node.name)
+            return false
+        rows.append_array(PackedInt32Array([id,roundi(pos.x),roundi(pos.y),roundi(pos.z),roundi(s.x*16),roundi(yaw*16/TAU)&15]))
+    for child in node.get_children():
+        if not collect(child,t,rows): return false
+    return true

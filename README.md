@@ -201,8 +201,34 @@ DUMLET_BACKEND=worker ./cloudpost.sh editor
 
 오류 복구 검사 중에는 의도한 문법 오류와 실행 한도 초과 진단이 출력됩니다. 성능을 비교할 때는 다른 Godot 실행과 빌드를 종료하세요. [측정 결과와 실행 한도](docs/2026-12-20_Godot_Dumlet_내장_VM_성능_개선_completed.md#구현-및-검증-기록)를 참고하세요.
 
-네이티브 내보내기는 현재 Starcatch처럼 루트 한 곳에 연결한 스크립트를 지원합니다. 경로를 바꾸면 `samples/starcatch.nodes`도 갱신하세요. `./cloudpost.sh export`가 장면과 목록의 차이를 검사합니다.
+2D 네이티브 내보내기는 현재 Starcatch처럼 루트 한 곳에 연결한 스크립트를 지원합니다. 경로를 바꾸면 `samples/starcatch.nodes`도 갱신하세요. `./cloudpost.sh export`가 장면과 목록의 차이를 검사합니다.
 
+
+## 쿼터뷰 3D 프로젝트
+
+[3D 확장 로드맵과 일곱 개발 계획](docs/3d/README.md)에서 단계별 편집 기능과 검증 기준을 확인할 수 있습니다.
+[Godot 3D 레벨 편집 실습](docs/3d/level-editor.md)에서는 등불 부두에 적과 NPC를 배치하고, 문을 여는 발판과 다음 전장으로 향하는 출구를 연결합니다.
+
+[스켈레탈 애니메이션 사용법과 영상](docs/3d/skeletal-animation.md)에서 세 직업의 동작을 확인하고 Player Inspector와 AnimationPlayer 사용법을 살펴보세요.
+
+[경량 물리 및 충돌 편집](docs/3d/physics.md)에서 77번 시험 전장의 문을 열고 이동·사격과 센서 이벤트를 확인할 수 있습니다.
+
+[파티클 제작과 시연 영상](docs/3d/particles.md)에서 횃불을 움직이고 검 끝과 활시위에 효과를 붙여 보세요.
+
+[조명과 그림자 편집](docs/3d/lighting.md)에서 낮과 황혼, 동굴을 비교하고 횃불과 점광원을 배치해 보세요.
+
+[자동 LOD 제작과 비교 영상](docs/3d/lod.md)에서 GLB를 변환하고 Inspector에서 거리별 품질을 조절할 수 있습니다.
+
+[Godot 노드와 Dumlet 클래스 연동](docs/3d/node-classes.md)에서 같은 클래스에 서로 다른 HP와 문을 지정하고 두 경비병의 봉인을 풀어 보세요.
+
+소스 트리에서 [OpenGL ES 1.1 큐브 데모](examples/iso-cube/README.md)를 실행하려면 아래 명령을 사용하세요. Ubuntu 24.04의 기본 Mesa에서 ES 1.1 컨텍스트 생성이 실패할 때는 데모 문서의 별도 Mesa 준비 절차를 따르세요.
+
+```bash
+make -C examples/iso-cube test package
+make -C examples/iso-cube run
+```
+
+[네이티브 3D 프로젝트 빌드](runtime/iso/project.mk)는 PC32와 ARM에서 같은 Dumlet 바이트코드와 정수 좌표 메시를 사용합니다. [3D 장면 내보내기](runtime/iso/scene.gd)는 Godot에서 편집한 모델의 위치, Y축 회전과 균일 배율을 기기용 바이너리로 변환합니다. 프로젝트에서 `make editor`로 Godot을 열고 장면과 코드를 저장한 다음 **Project → Tools → Dumlet 3D** 메뉴에서 실행 또는 패키징을 선택하세요. 이 기능은 현재 소스 트리용이며 기존 Linux 설치판은 2D 샘플을 제공합니다.
 
 ## 카누용 빌드
 

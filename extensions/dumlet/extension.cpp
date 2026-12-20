@@ -26,13 +26,14 @@ class DumletScript : public ScriptExtension {
     static void _bind_methods() {}
 public:
     String source;
+    bool scene_class() const { return source.begins_with("// @node3d "); }
     bool _editor_can_reload_from_file() override { return true; }
     void _placeholder_erased(void *p_placeholder) override {}
     bool _can_instantiate() const override { return !Engine::get_singleton()->is_editor_hint(); }
     Ref<Script> _get_base_script() const override { return {}; }
     StringName _get_global_name() const override { return {}; }
     bool _inherits_script(const Ref<Script> &p_script) const override { return {}; }
-    StringName _get_instance_base_type() const override { return "Node2D"; }
+    StringName _get_instance_base_type() const override { return scene_class() ? "Node3D" : "Node2D"; }
     void *_instance_create(Object *p_for_object) const override;
     void *_placeholder_instance_create(Object *p_for_object) const override { return internal::gdextension_interface_placeholder_script_instance_create(language->_owner, _owner, p_for_object->_owner); }
     bool _instance_has(Object *p_object) const override { return p_object && p_object->get_script() == Variant(this); }
@@ -48,7 +49,7 @@ public:
     StringName _get_doc_class_name() const override { return {}; }
     TypedArray<Dictionary> _get_documentation() const override { return {}; }
     String _get_class_icon_path() const override { return {}; }
-    bool _has_method(const StringName &p_method) const override { return callback(p_method); }
+    bool _has_method(const StringName &p_method) const override { return !scene_class() && callback(p_method); }
     bool _has_static_method(const StringName &p_method) const override { return {}; }
     Variant _get_script_method_argument_count(const StringName &p_method) const override { return {}; }
     Dictionary _get_method_info(const StringName &p_method) const override { return {}; }
@@ -85,8 +86,14 @@ public:
     PackedStringArray _get_doc_comment_delimiters() const override { return {}; }
     PackedStringArray _get_string_delimiters() const override { return PackedStringArray({"\" \""}); }
     Ref<Script> _make_template(const String &p_template, const String &p_class_name, const String &p_base_class_name) const override {
+        if (ClassDB::is_parent_class(p_base_class_name, "Node3D")) {
+            Ref<DumletScript> script;
+            script.instantiate();
+            script->source = "// @node3d Actor\nclass Actor {\n    int hp; // @field int 3\n    void ready() {}\n    void fixed() {}\n    void contact(int event) {}\n    void exit_tree() {}\n};\n";
+            return script;
+        }
         if (!ClassDB::is_parent_class(p_base_class_name, "Node2D")) {
-            UtilityFunctions::push_error("Dumlet requires Node2D or a derived class");
+            UtilityFunctions::push_error("Dumlet requires Node2D or Node3D");
             return {};
         }
         Ref<DumletScript> script;
@@ -336,6 +343,9 @@ static GDExtensionScriptInstanceInfo3 instance_api() {
 }
 
 void *DumletScript::_instance_create(Object *owner) const {
+    // SceneTree also instantiates scenes during offline export. Only the
+    // native level host dispatches gameplay events for annotated 3D classes.
+    if (scene_class()) return _placeholder_instance_create(owner);
     auto node = Object::cast_to<Node2D>(owner);
     if (!node) {
         UtilityFunctions::push_error("Dumlet requires Node2D");
