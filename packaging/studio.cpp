@@ -134,8 +134,12 @@ int main(int argc, char **argv) try {
     const auto home = fs::canonical("/proc/self/exe").parent_path().parent_path();
     const auto tools = home/"libexec";
     const string cmd = argc > 1 ? argv[1] : "--help";
+    if (cmd == "--version") {
+        std::cout << "Dumlet Studio " STUDIO_VERSION "\n";
+        return 0;
+    }
     if (cmd == "--help" || cmd == "-h") {
-        std::cout << "Dumlet Studio\n  dumlet-studio init DIRECTORY\n"
+        std::cout << "Dumlet Studio " STUDIO_VERSION "\n  dumlet-studio init DIRECTORY\n"
                      "  dumlet-studio editor|play|build|check [DIRECTORY]\n"
                      "  dumlet-studio pc32 SCENE [DIRECTORY]\n"
                      "  dumlet-studio sdk [COMMAND [ARGS...]]\n";

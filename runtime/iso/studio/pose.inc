@@ -3,11 +3,7 @@ static void dynamicDetail(int id,const IsoPoint *points,int x,int y,int z,int si
     const IsoMesh *m=lightMesh(base,id,x,y+size/2,z,dir);
     detailNormals=NULL;
     stats.drawn++;stats.triangles+=m->nf;
-    if(gpu)iso_gl_dynamic(m,points,x-camX,y,z-camZ,size,dir,flash && !prefs[FX]);
-    else{
-        IsoMesh posed=*m;posed.v=(IsoPoint *)points;
-        iso_perspective(&image,&posed,x-camX,y,z-camZ,size,dir,0,flash && !prefs[FX]);
-    }
+    drawMesh((MeshDraw){m,points,m!=model+id,x-camX,y,z-camZ,size,dir,0,flash && !prefs[FX]});
 }
 static void dynamicMesh(int id,const IsoPoint *points,int x,int y,int z,int size,int dir,int flash){
     dynamicDetail(id,points,x,y,z,size,dir,flash,-1);
@@ -59,7 +55,6 @@ static int previewMesh(int id,int x,int y,int z,int packed){
         IsoPoint v=m.v[i];
         points[i]=(IsoPoint){(v.x*c+v.z*s+8192)>>14,v.y,(v.z*c-v.x*s+8192)>>14};
     }
-    if(gpu)iso_gl_dynamic(model+id,points,x,y,z,size,0,0);
-    else {m.v=points;iso_draw(&image,&m,x,y,z,size,0,0,0);}
+    drawMesh((MeshDraw){model+id,points,0,x,y,z,size,0,0,0});
     return 1;
 }

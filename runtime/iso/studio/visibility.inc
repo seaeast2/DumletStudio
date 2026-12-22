@@ -21,8 +21,8 @@ static IsoFace stoneF[]={{0,1,4,0x2969},{1,5,4,0x5acd},{1,2,5,0x2968},{2,3,5,0x3
                          {3,4,5,0x632f},{3,0,4,0x42ad}};
 #undef FACE
 #define SHAPE(v,f) {sizeof(v)/sizeof(v[0]),sizeof(f)/sizeof(f[0]),v,f}
-static IsoMesh scenery[]={SHAPE(blockV,blockF),SHAPE(pineV,pineF),SHAPE(stoneV,stoneF)};
-static const IsoMesh *shape(int id){return id<WALL?model+id:scenery+id-WALL;}
+static IsoMesh builtinScenery[]={SHAPE(blockV,blockF),SHAPE(pineV,pineF),SHAPE(stoneV,stoneF)};
+static const IsoMesh *shape(int id){return id<WALL?model+id:builtinScenery+id-WALL;}
 typedef struct {int r,lo,hi;} Bound;
 typedef struct {int x0,x1,y0,y1,depth;} Cover;
 typedef struct {int total,grid,frustum,hidden,drawn,triangles;} Counts;
@@ -95,15 +95,8 @@ static void submit(int id,int x,int y,int z,int size,int dir,int stride,int flas
     m=lightMesh(m,id<MODEL_COUNT?id:-1,x,y+size/2,z,dir);
     animated=0;
     detailNormals=NULL;
-    if(idle){
-        if(gpu)iso_gl_dynamic(m,actorPose.points,x-camX,y,z-camZ,size,dir,0);
-        else{
-            IsoMesh posed=*m;posed.v=actorPose.points;
-            iso_perspective(&image,&posed,x-camX,y,z-camZ,size,dir,0,0);
-        }
-    }else if(gpu&&(transient||m==&litCopy))iso_gl_transient(m,x-camX,y,z-camZ,size,dir,stride,flash && !prefs[FX]);
-    else if(gpu)iso_gl_mesh(m,x-camX,y,z-camZ,size,dir,stride,flash && !prefs[FX]);
-    else iso_perspective(&image,m,x-camX,y,z-camZ,size,dir,stride,flash && !prefs[FX]);
+    drawMesh((MeshDraw){m,idle?actorPose.points:NULL,transient||m==&litCopy,
+                        x-camX,y,z-camZ,size,dir,idle?0:stride,!idle&&flash&&!prefs[FX]});
 }
 static int fieldDetail(int id,int x,int y,int z,int size,int dir,int stride,int flash,uint8_t *tier,const Marker *marker){
     Bound b=bounds[id];

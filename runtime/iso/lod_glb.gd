@@ -7,7 +7,36 @@ var colors=[]
 var lo=Vector3.INF
 var hi=-Vector3.INF
 
-func collect(node,transform):
+# The two-argument interface remains byte-compatible with existing banks.
+var policy="legacy"
+var source_path=""
+var fallback=null
+
+func unsupported(node,mat,uv):
+    var reasons=[]
+    if node.material_overlay:reasons.append("overlay")
+    if mat==null:return reasons
+    if mat.next_pass:reasons.append("next_pass")
+    if not mat is StandardMaterial3D:
+        reasons.append(mat.get_class())
+        return reasons
+    if mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED:reasons.append("alpha")
+    if mat.blend_mode!=BaseMaterial3D.BLEND_MODE_MIX:reasons.append("blend")
+    if mat.cull_mode!=BaseMaterial3D.CULL_BACK:reasons.append("culling")
+    if mat.depth_draw_mode!=BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY or mat.no_depth_test:reasons.append("depth")
+    if mat.metallic!=0 or mat.metallic_texture:reasons.append("metallic")
+    if mat.roughness!=1 or mat.roughness_texture:reasons.append("roughness")
+    if mat.normal_enabled:reasons.append("normal")
+    if mat.emission_enabled or mat.ao_enabled or mat.detail_enabled or mat.clearcoat_enabled or mat.refraction_enabled or mat.heightmap_enabled or mat.rim_enabled or mat.anisotropy_enabled or mat.backlight_enabled or mat.subsurf_scatter_enabled:
+        reasons.append("lighting/detail")
+    if mat.albedo_texture:
+        if uv==null:reasons.append("missing UV")
+        if mat.uv1_triplanar or mat.uv1_offset!=Vector3.ZERO or mat.uv1_scale!=Vector3.ONE:
+            reasons.append("UV transform")
+    return reasons
+
+func collect(node,transform,node_path=""):
+    node_path+="/"+str(node.name)
     if node is Node3D: transform=transform*node.transform
     if node is MeshInstance3D and node.mesh:
         if node.skin:
@@ -32,11 +61,33 @@ func collect(node,transform):
             var mat=node.get_active_material(s)
             var tint=Color.WHITE
             var image=null
+            if policy!="legacy":
+                var label=mat.resource_name if mat else "<default>"
+                if label=="" and mat:label=mat.get_class()
+                var context="scene=%s node=%s surface=%d material=%s target=Caanoo CPU/GLES1.1" % [source_path,node_path,s,label]
+                var reasons=unsupported(node,mat,uv)
+                if not (mat is BaseMaterial3D and mat.vertex_color_use_as_albedo):col=null
+                var textured=mat is BaseMaterial3D and mat.albedo_texture!=null
+                if col!=null or textured:
+                    if policy!="approx":reasons.append("approximation disabled")
+                    elif reasons.is_empty():print(context," approximation=face RGB565")
+                if not reasons.is_empty():
+                    var loss=" losses="+", ".join(reasons)
+                    if fallback==null:
+                        push_error(context+loss+"; supply an opaque material, allow approx for albedo, or set fallback=RRGGBB")
+                        return false
+                    print(context,loss," fallback=",fallback.to_html(false))
+                    tint=fallback
+                    col=null
+                    mat=null
             if mat is BaseMaterial3D:
                 tint=mat.albedo_color
                 if mat.albedo_texture:
                     image=mat.albedo_texture.get_image()
-                    if image and image.is_compressed() and image.decompress()!=OK:return false
+                    if image and image.is_compressed() and image.decompress()!=OK:image=null
+                    if image==null or image.is_empty():
+                        push_error("scene=%s node=%s surface=%d material=%s target=Caanoo CPU/GLES1.1: provide readable albedo" % [source_path,node_path,s,mat.resource_name])
+                        return false
             for i in range(0,idx.size(),3):
                 var x=idx[i]
                 var y=idx[i+1]
@@ -44,12 +95,14 @@ func collect(node,transform):
                 var c=tint
                 if col!=null:c*=(col[x]+col[y]+col[z])/3.0
                 if image and uv!=null:
-                    var t=((uv[x]+uv[y]+uv[z])/3.0).posmod(1.0)
-                    c*=image.get_pixel(int(t.x*image.get_width()),int(t.y*image.get_height()))
+                    var t=(uv[x]+uv[y]+uv[z])/3.0
+                    if policy=="legacy" or mat.texture_repeat:t=t.posmod(1.0)
+                    else:t=t.clamp(Vector2.ZERO,Vector2.ONE)
+                    c*=image.get_pixel(mini(int(t.x*image.get_width()),image.get_width()-1),mini(int(t.y*image.get_height()),image.get_height()-1))
                 triangles.append([base+x,base+y,base+z])
                 colors.append(c)
     for child in node.get_children():
-        if not collect(child,transform): return false
+        if not collect(child,transform,node_path): return false
     return true
 
 func bake(path):
@@ -95,12 +148,27 @@ func bake(path):
 
 func _initialize():
     var args=OS.get_cmdline_user_args()
-    if args.size()!=2:quit(2);return
+    if args.size()<2 or args.size()>4:quit(2);return
+    source_path=args[0]
+    if args.size()>=3:policy=args[2]
+    if not policy in ["legacy","strict","approx"]:
+        push_error("Expected legacy, strict or approx")
+        quit(2);return
+    if args.size()==4:
+        var rgb=args[3].trim_prefix("fallback=")
+        if policy=="legacy" or not args[3].begins_with("fallback=") or rgb.length()!=6 or not rgb.is_valid_hex_number(false):
+            push_error("Expected fallback=RRGGBB in strict or approx mode")
+            quit(2);return
+        fallback=Color.html(rgb)
     var doc=GLTFDocument.new()
     var state=GLTFState.new()
     if doc.append_from_file(args[0],state)!=OK:quit(2);return
     var scene=doc.generate_scene(state)
     if not scene:quit(2);return
-    var ok=collect(scene,Transform3D.IDENTITY) and bake(args[1])
+    var dest=ProjectSettings.globalize_path(args[1])
+    var tmp=dest+".tmp-"+str(OS.get_process_id())
+    var ok=collect(scene,Transform3D.IDENTITY) and bake(tmp)
     scene.free()
+    if ok:ok=DirAccess.rename_absolute(tmp,dest)==OK
+    if not ok and FileAccess.file_exists(tmp):DirAccess.remove_absolute(tmp)
     quit(0 if ok else 2)

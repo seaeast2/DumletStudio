@@ -8,6 +8,7 @@
 /.codex/
 /.agents/
 /docs/CAANOO_HANDOFF.md
+/docs/*_CAANOO_HANDOFF_*.md
 .env
 .env.*
 !.env.example

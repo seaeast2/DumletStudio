@@ -34,6 +34,8 @@ int endView();
 int canvasOp(int operation,int x,int y,int w,int h,int color);
 int modelOp(int id,int x,int y,int z,int size,int turn);
 int uiString(string label,int x,int y,int size,int color,int align);
+// worldOp(21,x,y,z,yaw,0) draws the static scene in an orthographic model pass.
+// Positions are camera offsets in 1/256 units. Yaw is signed half-degrees.
 int worldOp(int operation,int x,int z,int width,int depth,int color);
 int configuration(int key,int value,int apply);
 int poseOp(int set,int clip,int frame,int stride,int flash,int tier);

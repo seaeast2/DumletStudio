@@ -3,9 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export LC_ALL=C
+version=$(<VERSION)
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected MAJOR.MINOR.PATCH in VERSION" >&2; exit 1; }
 mkdir -p dist build
 tmp=$(mktemp -d "$PWD/build/installer.XXXXXXXX")
-trap 'rm -r -- "$tmp"' EXIT
+trap 'rm -rf -- "$tmp"' EXIT
 out=$tmp/studio
 sample=$tmp/template
 sdk=warehouse/GPH_SDK-10.08-Linux.7z
@@ -34,10 +36,10 @@ make build/cloud/arm -B CC="$chain/bin/$CC" GPH_SDK="$out/GPH_SDK" SYSROOT="$cha
 bash verify.sh build/cloud/arm > "$tmp/arm.txt"
 install -m755 build/cloud/arm "$out/libexec/arm"
 install -s build/cloud/{offline,pc32} vendor/dumlet/out/dumletc vendor/dumlet/out/dvm "$out/libexec/"
-g++ -std=c++17 -Wall -Wextra -O2 -s packaging/studio.cpp -o "$out/bin/dumlet-studio"
+g++ -std=c++17 -Wall -Wextra -O2 -s -DSTUDIO_VERSION=\"$version\" packaging/studio.cpp -o "$out/bin/dumlet-studio"
 
 install -m755 "$bin" "$out/libexec/godot"
-cp packaging/README.ko.md "$out/README.md"
+sed "1s/Dumlet Studio/Dumlet Studio $version/" packaging/README.ko.md > "$out/README.md"
 cp build/godot-cpp-godot-4.4.1-stable/LICENSE.md "$out/licenses/godot-cpp.md"
 cp vendor/rapidjson/license.txt "$out/licenses/rapidjson.txt"
 mkdir "$tmp/export"
@@ -68,8 +70,8 @@ tar -czf "$out/share/cloudpost.tar.gz" -C "$sample" .
 echo "Packing Linux installer..."
 tar -cf - -C "$out" . | gzip -1 >"$tmp/payload.tar.gz"
 digest=$(sha256sum "$tmp/payload.tar.gz" | cut -d' ' -f1)
-name=DumletStudio-linux-x86_64.run
-sed "s/@SHA256@/$digest/" packaging/install.sh > "$tmp/$name"
+name=DumletStudio-$version-linux-x86_64.run
+sed "s/@SHA256@/$digest/;s/@VERSION@/$version/" packaging/install.sh > "$tmp/$name"
 cat "$tmp/payload.tar.gz" >> "$tmp/$name"
 chmod 755 "$tmp/$name"
 (cd "$tmp" && sha256sum "$name" > "$name.sha256")

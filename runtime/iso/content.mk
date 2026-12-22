@@ -21,3 +21,5 @@ light-preview: export STUDIO_LIGHT_PREVIEW=1
 light-preview: level-run
 editor editor-check: pc
 	bash -ec 'project="$$PWD"; cd "$(STUDIO)"; source scripts/godot-env.sh; if test "$@" = editor-check; then exec "$$bin" --headless --path "$$project" --import; else exec "$$bin" --editor --path "$$project"; fi'
+
+include $(STUDIO)/runtime/iso/material.mk

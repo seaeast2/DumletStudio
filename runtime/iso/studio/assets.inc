@@ -13,7 +13,7 @@ static int indexRead(FILE *f){
         char title[64],bank[48],save[48],prefs[48];
     } meta;
     if(fread(&meta,1,224,f)!=224||memcmp(meta.magic,"DST1",4)||meta.models>ISO_MODEL_LIMIT||meta.models==0||
-       meta.required>256||meta.flags>7||meta.letters>384||meta.phrases>512||
+       meta.required>256||meta.flags>15||meta.letters>384||meta.phrases>512||
        meta.title[63]||meta.bank[47]||meta.save[47]||meta.prefs[47]||
        !token(meta.bank)||!token(meta.save)||!token(meta.prefs))return 0;
     fontCount=meta.letters;messageCount=meta.phrases;modelCount=meta.models;
@@ -62,6 +62,7 @@ static int indexRead(FILE *f){
         for(int i=0;i<placed;i++)if((unsigned)layout[i].id>=modelCount||layout[i].size<=0||layout[i].size>128)return 0;
     }
     if((meta.flags&2)&&!sk_load(&rig,"rig.bin",bankPath,model,modelCount))return 0;
+    if((meta.flags&8)&&!(scenery=scenery_read("scenery.bin")))return 0;
     if(!detailOpen())return 0;
     prepareBounds();setupLighting();fxSetup();
     return 1;

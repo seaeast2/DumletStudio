@@ -3,18 +3,39 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=$PWD
-name=DumletStudio-linux-x86_64.run
+version=$(<VERSION)
+name=DumletStudio-$version-linux-x86_64.run
 (cd dist && sha256sum -c "$name.sha256")
+[[ $("$repo/dist/$name" --version) == "Dumlet Studio $version" ]]
 tmp=$(mktemp -d)
 trap 'rm -r -- "$tmp"' EXIT
 cd "$tmp"
 unset GODOT GPH_SDK TOOLCHAIN CC CXX SYSROOT DUMLET_STUDIO_HOME DUMLET_STUDIO_PROJECT DUMLET_BACKEND
 export PATH=/usr/bin:/bin XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache"
+export HOME="$tmp/Test User"
+unset DISPLAY WAYLAND_DISPLAY
+mkdir -p "$HOME/CaanooGame" "$XDG_CONFIG_HOME"
+echo 'XDG_DESKTOP_DIR="$HOME/바탕화면"' > "$XDG_CONFIG_HOME/user-dirs.dirs"
+echo keep > "$HOME/CaanooGame/original"
+# Never authorize system changes from the test suite.
+mkdir "$tmp/mock"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/mock/sudo"
+chmod +x "$tmp/mock/sudo"
+PATH="$tmp/mock:$PATH" "$repo/dist/$name"
+grep -qx keep "$HOME/CaanooGame/original"
+test -s "$HOME/CaanooGame-2/godot/project.godot"
+entry="$XDG_DATA_HOME/applications/dumlet-studio.desktop"
+grep -F "editor \"$HOME/CaanooGame-2\"" "$entry"
+cmp "$entry" "$HOME/바탕화면/dumlet-studio.desktop"
+test -x "$HOME/바탕화면/dumlet-studio.desktop"
+bash -c 'source "$HOME/.bashrc"; test "$(command -v dumlet-studio)" = "$HOME/.local/bin/dumlet-studio"'
+bash -c 'source "$HOME/.profile"; dumlet-studio sdk arm-gph-linux-gnueabi-gcc -dumpmachine' | grep -qx arm-gph-linux-gnueabi
 home="$tmp/Studio Tools"
 project="$tmp/My Game"
 studio="$home/bin/dumlet-studio"
 "$repo/dist/$name" "$home"
 if "$repo/dist/$name" "$home"; then exit 1; fi
+[[ $("$studio" --version) == "Dumlet Studio $version" ]]
 test -s "$home/GPH_SDK/license.txt"
 test -s "$home/libexec/export.gdc"
 test -z "$(find "$home" -path "$home/GPH_SDK" -prune -o \( -name .git -o -name Makefile -o -name '*.cpp' -o -name '*.c' -o -name '*.h' -o -name '*.py' -o -name '*.gd' -o -name '*.sh' \) -print)"

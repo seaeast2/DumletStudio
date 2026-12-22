@@ -2,7 +2,7 @@
 
 **Goal** 게임 프로젝트에 C/C++ 소스나 게임 전용 네이티브 라이브러리 없이 Godot으로 배치하고 Dumlet으로 동작을 작성한다. 같은 버전의 Studio 플레이어로 서로 다른 게임을 실행한다. 게임별 규칙을 엔진에 복사하거나 내보낼 때 C 코드를 생성하는 방식은 제외한다.
 
-**2026-12-20 완료** · [제작 매뉴얼](content.md) · [시작 예제](../../runtime/iso/starter/main.dum) · [Dumlet API](../../runtime/iso/studio/studio.dum) · [플레이어](../../runtime/iso/studio/studio.c) · [패키징](../../scripts/studio3d.py)
+**2026-12-20 완료** · [제작 매뉴얼](2026-12-20_08_Godot_Dumlet_게임_제작_안내_completed.md) · [시작 예제](../../runtime/iso/starter/main.dum) · [Dumlet API](../../runtime/iso/studio/studio.dum) · [플레이어](../../runtime/iso/studio/studio.c) · [패키징](../../scripts/studio3d.py)
 
 ## 구현과 결과
 

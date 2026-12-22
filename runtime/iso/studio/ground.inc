@@ -95,3 +95,7 @@ static void residentGround(void){
     groundLights();
     layers.scene=1;
 }
+static void drawGround(void){
+    if(layers.active)residentGround();
+    else {ground();lightFloor();}
+}

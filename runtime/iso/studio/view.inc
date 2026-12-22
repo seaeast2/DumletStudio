@@ -1,6 +1,15 @@
 enum {MODEL_COUNT=ISO_MODEL_LIMIT};
 enum {LIGHT_OFF,LIGHT_STATIC,LIGHT_FULL};
 static IsoCanvas image,back;
+#include "../../renderer/renderer.h"
+#include "../../renderer/scenery.h"
+static Scenery *scenery;
+static Renderer *renderer;
+static FrameDesc outputFrame(int perspective);
+static int finishOutput(void);
+static void drawMesh(MeshDraw draw){
+    if(!renderer_draw_mesh(renderer,&draw))fault("mesh submission");
+}
 static uint16_t *backdropPixels;
 static IsoMesh model[MODEL_COUNT];
 typedef struct {int16_t id,x,y,z,size,turn;} Placement;
@@ -85,8 +94,7 @@ static int modelCommand(int id,int x,int y,int z,int size,int dir){
     int set=clipSet,step=stride,hit=flash;
     clipSet=-1;stride=flash=0;
     if(!perspectiveView){
-        if(gpu)iso_gl_mesh(shape(id),x,y,z,size,dir,step,hit);
-        else iso_draw(&image,shape(id),x,y,z,size,dir,step,hit);
+        drawMesh((MeshDraw){shape(id),NULL,0,x,y,z,size,dir,step,hit});
         return 1;
     }
     if(set<0||id>=modelCount||!rig.weights[id])return fieldMesh(id,x,y,z,size,dir,step,hit);
@@ -101,7 +109,6 @@ static int modelCommand(int id,int x,int y,int z,int size,int dir){
     for(int i=0;i<SK_SOCKETS;i++)anchors[3+i]=socketWorld(actorPose.sockets+i);
     return 1;
 }
-static int backdropKey;
 static int drawCommand(int op,int x,int y,int w,int h,int color){
     if(!inFrame || x< -8192||x>8192||y< -8192||y>8192||w< -8192||w>8192||h< -8192||h>8192)return fault("canvas bounds");
 
@@ -110,19 +117,14 @@ static int drawCommand(int op,int x,int y,int w,int h,int color){
         if(perspectiveView||modelPass)return fault("bitmap backdrop pass");
         if(!backdropPixels)return 0;
         if(!cachedBackdrop(-1))memcpy(image.rgb,backdropPixels,sizeof image.rgb);
-        if(layers.active)showBackdrop(-1);
+        showBackdrop(-1);
         return 1;
     case 4:
         if(perspectiveView||modelPass||x<1)return fault("backdrop cache key");
-        if(layers.active){
-            if(cachedBackdrop(x)){showBackdrop(x);return 1;}
-            layers.scene=0;
-        }else if(backdropKey==x){memcpy(image.rgb,back.rgb,sizeof image.rgb);return 1;}
-        return 0;
+        return restoreBackdrop(x);
     case 5:
         if(perspectiveView||modelPass||x<1)return fault("backdrop cache key");
-        if(layers.active)showBackdrop(x);
-        else {memcpy(back.rgb,image.rgb,sizeof image.rgb);backdropKey=x;}
+        saveBackdrop(x);
         return 0;
     case 0:box(x,y,w,h,color);break;
     case 1:line(x,y,w,h,color);break;
@@ -192,6 +194,13 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
     }
     if(!inFrame)return fault("draw outside view");
     switch(op){
+    case 21:{
+        if(!scenery||!modelPass||perspectiveView||h< -720||h>720)return fault("static camera");
+        StaticCamera cam;
+        scenery_camera(scenery,&cam,x,z,w,h);
+        if(!renderer_draw_scenery(renderer,scenery,&cam))return fault("static draw");
+        return 0;
+    }
     case 16:return previewMesh(x,z,w,h,c);
     case 17:return previewSine(x);
     case 15:return worldPanel(x,z,w,h,c);
@@ -199,7 +208,9 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
     case 1:fieldLine(x,z,w,h,c);break;
     case 2:
         if(modelPass)return fault("duplicate model pass");
-        beforeModels(perspectiveView);modelPass=1;break;
+        flushQuads();
+        if(failed||!renderer_begin_models(renderer))return fault("model pass");
+        modelPass=1;break;
     case 12:
 #ifndef _CAANOO_
         if(editorPreview)previewGroup|=~(unsigned)x;
@@ -219,7 +230,9 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
     case 5:
         if(!poseSize||!modelPass||x<0||x>=SK_SOCKETS||z<0||z>=modelCount||w<1||w>256)return fault("attachment");
         accessory(z,actorPose.sockets+x,w,h&15);break;
-    case 7:fx_draw(&particles,&image,camX,camZ,gpu);break;
+    case 7:
+        if(!renderer_draw_particles(renderer,&particles,camX,camZ))return fault("particle pass");
+        break;
     case 8:
         for(int i=0;i<48;i++)if(shot[i].ttl){
             IsoPoint p=project(shot[i].x/4,w,shot[i].z/4);
@@ -241,16 +254,18 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
 }
 static int beginView(int x,int z,int time,int theme,int tintRGB,int flags){
     if(inFrame)return fault("nested view");
+    METRIC(renderMetrics=(RenderMetrics){.start=render_us()});
     inFrame=1;modelPass=0;poseSize=0;clipSet=-1;flash=stride=0;
     tick=time;camX=x;camZ=z;perspectiveView=flags&1;
-    if(layers.active)layerStart();
+    if(!renderer_begin(renderer,outputFrame(perspectiveView)))return fault("renderer begin");
+    layerStart();
     if(perspectiveView){
         if(!level)return fault("scene missing");
         backdropKey=0;
         if(floorRGB[0]!=(tintRGB>>16)||floorRGB[1]!=((tintRGB>>8)&255)||floorRGB[2]!=(tintRGB&255))groundTheme=-1;
         floorStyle=theme;
         for(int j=0;j<3;j++)floorRGB[j]=(tintRGB>>(16-8*j))&255;
-        if(layers.active)residentGround();else {ground();lightFloor();}
+        drawGround();
         dynamicLamp.power=0;
         if(lightPath)EACH_MARKER(i){
             Marker *m=level->items+i;
@@ -273,8 +288,7 @@ static int beginView(int x,int z,int time,int theme,int tintRGB,int flags){
 
     }else{
         memset(image.rgb,0,sizeof image.rgb);
-        if(!gpu)memset(image.z,0x80,sizeof image.z);
-        if(layers.active)layers.scene=1;
+        layers.scene=layers.active;
     }
     return 0;
 }
@@ -284,10 +298,13 @@ static int beginView(int x,int z,int time,int theme,int tintRGB,int flags){
 static int endView(void){
     if(!inFrame)return fault("missing view");
     if(!modelPass)worldCommand(2,0,0,0,0,0);
-    if(gpu&&!(layers.active?finishLayers():iso_gl_end(&image)))return fault("render failed");
+    finishLayers();
+    if(failed){renderer_abort(renderer);return -1;}
+    if(finishOutput()<0)return -1;
 #ifndef _CAANOO_
     if(editorPreview&&perspectiveView&&exportViewport())return -1;
 #endif
+    METRIC(renderMetrics.draw=render_us()-renderMetrics.start-renderMetrics.output);
     inFrame=0;frames++;
     return 0;
 }

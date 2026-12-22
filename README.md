@@ -3,7 +3,7 @@
 Godot에서 장면을 편집하고 [Dumlet](https://github.com/seaeast2/dumlet)으로 게임 로직을 작성하는 레트로 게임 개발 도구입니다. 첫 지원 대상은 320×240 화면을 사용하는 GPH Caanoo입니다.
 
 [Linux 설치판](#linux-설치판) · [설치 프로그램 만들기](#설치-프로그램-만들기) · [개발환경 구성](#개발환경-구성) · [Godot에서 플레이하기](#godot에서-플레이하기) ·
-[Wick Tide를 카누에 Wi-Fi로 전송하기](docs/3d/dumlet-link.md)
+[Wick Tide를 카누에 Wi-Fi로 전송하기](docs/3d/2026-12-20_Dumlet_Link_앱_전송과_디버깅_completed.md)
 
 ![Godot 2D 편집기에서 Moonwake의 등대와 돛단배를 배치한 장면](docs/screenshots/moonwake-editor.png)
 
@@ -11,23 +11,29 @@ Godot에서 장면을 편집하고 [Dumlet](https://github.com/seaeast2/dumlet)�
 
 ## Linux 설치판
 
-Ubuntu 24.04 x86_64용 설치 파일과 같은 이름의 `.sha256` 파일을 한 폴더에 둡니다. 일반 사용자로 실행하세요. 새 설치 폴더와 게임 작업 폴더를 따로 만듭니다. 기존 경로를 지정하면 덮어쓰지 않고 중지합니다.
+Ubuntu 24.04 x86_64에서 설치 파일이 있는 폴더를 열고 일반 사용자로 **한 번만** 실행하세요.
 
 ```bash
-sha256sum -c DumletStudio-linux-x86_64.run.sha256 &&
-  bash DumletStudio-linux-x86_64.run "$HOME/.local/opt/dumlet-studio"
-export PATH="$HOME/.local/opt/dumlet-studio/bin:$PATH"
-dumlet-studio init "$HOME/CaanooGame"
-dumlet-studio check "$HOME/CaanooGame"
-dumlet-studio editor "$HOME/CaanooGame"
+bash DumletStudio-0.1.0-linux-x86_64.run
 ```
 
-편집기는 런처로 여세요. F6으로 실행할 게임에 컴파일러 경로를 전달합니다. 게임을 편집한 뒤 다음 명령으로 카누용 ZIP을 생성합니다.
+설치 프로그램이 누락된 시스템 패키지를 준비하고 Studio를 `~/.local/opt/dumlet-studio`에 설치합니다. 시스템 패키지가 부족할 때만 인터넷 연결과 sudo 암호가 필요할 수 있습니다. 설치 파일 자체는 sudo로 실행하지 마세요.
+
+기본 게임을 `~/CaanooGame`에 만들고 실행 검사를 마치면 그래픽 환경에서 편집기가 열립니다. 기존 게임 폴더가 있으면 `~/CaanooGame-2`처럼 빈 이름을 찾습니다. Studio 설치 경로가 이미 있으면 덮어쓰지 않고 중단합니다.
+
+설치 전에는 `bash DumletStudio-0.1.0-linux-x86_64.run --version`으로, 설치 후에는 새 터미널에서 `dumlet-studio --version`으로 버전을 확인할 수 있습니다.
+
+다음부터는 앱 메뉴나 바탕화면의 **Dumlet Studio**를 여세요. 데스크톱 환경에 따라 바로가기를 우클릭해 실행을 허용해야 할 수 있습니다. 새 Bash 터미널에서도 `dumlet-studio`를 사용할 수 있도록 `~/.local/bin`에 링크를 만들고 `~/.profile`과 `~/.bashrc`에 PATH 설정을 추가합니다. 기존 명령 링크와 바로가기는 덮어쓰지 않습니다.
+
+### 선택 사항
+
+- 배포 파일을 확인하려면 같은 폴더에 체크섬을 두고 설치 전에 `sha256sum -c DumletStudio-0.1.0-linux-x86_64.run.sha256`을 실행하세요.
+- 별도 경로에 도구만 풀려면 `bash DumletStudio-0.1.0-linux-x86_64.run /새/설치경로`를 사용하세요. 이 경우 시스템 패키지, 프로젝트, 바로가기, PATH를 직접 준비합니다.
+- 카누용 ZIP을 만들려면 새 터미널에서 실제 게임 폴더로 이동해 빌드하세요.
 
 ```bash
 cd "$HOME/CaanooGame"
 dumlet-studio build
-dumlet-studio sdk arm-gph-linux-gnueabi-gcc --version
 ```
 
 결과물은 게임 폴더의 `dist/cloudpost.zip`입니다. 네 장면의 데이터를 새로 내보내고 게임 코드를 컴파일한 후 미리 빌드한 ARM 플레이어와 묶습니다. 직접 C/C++로 개발할 때는 `dumlet-studio sdk bash`로 SDK 환경을 사용할 수 있습니다. [설치판 명령 안내](packaging/README.ko.md)도 참고하세요.
@@ -38,7 +44,7 @@ dumlet-studio sdk arm-gph-linux-gnueabi-gcc --version
 
 설치판에는 Godot 4.4.1, Dumlet 컴파일러와 VM, GDExtension, PC32·ARM 플레이어, Linux용 GPH SDK 10.08 전체와 ARM GCC/G++ 4.2.4가 포함됩니다. Studio의 구현 소스, Git 이력과 로컬 설정은 제외합니다. SDK 원본의 헤더·예제 및 사용자가 수정할 게임 템플릿과 노드 바인딩은 유지합니다. 설치판에 Windows SDK와 별도 강의 자료는 들어가지 않습니다.
 
-설치에 인터넷이나 관리자 권한은 필요하지 않습니다. 32비트 x86 실행을 지원하는 Linux, `libc6-i386`, Python 3, Bash, tar, gzip, GNU coreutils가 필요합니다. Godot 화면에는 그래픽 환경이 필요하며 PC32 미리보기에는 `libsdl1.2debian:i386`도 필요합니다. 설치 폴더만 삭제하면 별도로 만든 게임은 유지됩니다.
+32비트 x86 실행을 지원하는 Linux와 기본 Bash, tar, gzip, GNU coreutils가 필요합니다. 게임 폴더는 설치 폴더와 별도로 유지됩니다.
 
 ## 설치 프로그램 만들기
 
@@ -58,20 +64,22 @@ sudo apt-get install --no-remove libarchive-tools
 
 ### 2. 설치 파일 생성 및 검증
 
+배포 버전은 저장소 루트의 [VERSION](VERSION)에서 관리합니다. 새 버전을 만들 때 이 파일의 숫자만 바꾸세요. 설치 파일명과 체크섬, 설치 화면, 동봉된 안내서와 런처에 같은 버전이 표시됩니다. 아래 파일명은 0.1.0 기준입니다.
+
 ```bash
 make installer &&
   make test-installer &&
-  (cd dist && sha256sum -c DumletStudio-linux-x86_64.run.sha256)
+  (version=$(cat VERSION) && cd dist && sha256sum -c "DumletStudio-$version-linux-x86_64.run.sha256")
 ```
 
-`make installer`는 `bash scripts/make-installer.sh`를 실행합니다. 같은 이름의 이전 설치 파일과 체크섬은 교체되므로 이전 버전을 보존하려면 먼저 다른 폴더에 복사하세요.
+`make installer`는 `bash scripts/make-installer.sh`를 실행합니다. 같은 버전으로 다시 빌드하면 해당 버전의 설치 파일과 체크섬만 교체됩니다.
 
-[설치 검사](tests/installer.sh)는 임시 경로에 설치한 뒤 동봉된 ARM 컴파일러로 SDL 앱을 빌드합니다. 샘플을 수정했을 때 게임 바이트코드가 바뀌는지, 문법 오류가 발생하면 기존 ZIP이 유지되는지도 확인합니다. 마지막에 `DumletStudio-linux-x86_64.run: OK`가 표시되면 아래 두 파일을 함께 전달하세요.
+[설치 검사](tests/installer.sh)는 임시 경로에 설치한 뒤 동봉된 ARM 컴파일러로 SDL 앱을 빌드합니다. 샘플을 수정했을 때 게임 바이트코드가 바뀌는지, 문법 오류가 발생하면 기존 ZIP이 유지되는지도 확인합니다. 마지막에 `DumletStudio-0.1.0-linux-x86_64.run: OK`가 표시되면 아래 두 파일을 함께 전달하세요.
 
 | 배포 파일 | 용도 |
 |---|---|
-| `dist/DumletStudio-linux-x86_64.run` | Godot, Dumlet 도구, 샘플, GPH SDK와 ARM 크로스 컴파일러를 포함한 설치 프로그램 |
-| `dist/DumletStudio-linux-x86_64.run.sha256` | 설치 전 파일 손상 여부를 확인하는 체크섬 |
+| `dist/DumletStudio-0.1.0-linux-x86_64.run` | Godot, Dumlet 도구, 샘플, GPH SDK와 ARM 크로스 컴파일러를 포함한 설치 프로그램 |
+| `dist/DumletStudio-0.1.0-linux-x86_64.run.sha256` | 설치 전 파일 손상 여부를 확인하는 체크섬 |
 
 받는 PC에서는 [Linux 설치판](#linux-설치판) 절차를 따릅니다. 공개 배포 전에는 SDK와 동봉된 제3자 구성요소의 라이선스를 확인하세요.
 
@@ -207,7 +215,7 @@ DUMLET_BACKEND=worker ./cloudpost.sh editor
 
 ## 쿼터뷰 3D 프로젝트
 
-[Godot과 Dumlet으로 새 게임 만들기](docs/3d/content.md)에서 프로젝트 생성, 장면 편집, 게임 규칙 작성과 SD 배포를 안내합니다. Wick Tide와 Beacon, 두 큐브는 같은 PC32·ARM 플레이어를 사용합니다.
+[Godot과 Dumlet으로 새 게임 만들기](docs/3d/2026-12-20_08_Godot_Dumlet_게임_제작_안내_completed.md)에서 프로젝트 생성, 장면 편집, 게임 규칙 작성과 SD 배포를 안내합니다. Wick Tide와 Beacon, 두 큐브는 같은 PC32·ARM 플레이어를 사용합니다.
 
 ```bash
 # Studio 소스 트리에서 엔진을 최초 준비할 때
@@ -220,20 +228,20 @@ make -C "$HOME/works/caanoo-projects/beacon" package
 
 다른 Linux PC로 제작 도구를 옮길 때는 `make studio-content-kit`으로 `build/studio3d-kit.zip`을 만듭니다. 이 키트와 Godot, PC32 런타임이 있으면 네이티브 컴파일러와 GPH SDK 없이 게임 내용을 바꾸고 패키징할 수 있습니다. [실측과 변경 검증](docs/3d/2026-12-20_08_Dumlet_전용_게임_제작_completed.md)도 참고하세요.
 
-[3D 확장 로드맵과 여덟 개발 계획](docs/3d/README.md)에서 단계별 편집 기능과 검증 기준을 확인할 수 있습니다.
-[Godot 3D 레벨 편집 실습](docs/3d/level-editor.md)에서는 등불 부두에 적과 NPC를 배치하고, 문을 여는 발판과 다음 전장으로 향하는 출구를 연결합니다.
+[3D 확장 로드맵과 여덟 개발 계획](docs/3d/2026-12-20_3D_확장_로드맵_completed.md)에서 단계별 편집 기능과 검증 기준을 확인할 수 있습니다.
+[Godot 3D 레벨 편집 실습](docs/3d/2026-12-20_01_3D_레벨_편집_실습_completed.md)에서는 등불 부두에 적과 NPC를 배치하고, 문을 여는 발판과 다음 전장으로 향하는 출구를 연결합니다.
 
-[스켈레탈 애니메이션 사용법과 영상](docs/3d/skeletal-animation.md)에서 세 직업의 동작을 확인하고 Player Inspector와 AnimationPlayer 사용법을 살펴보세요.
+[스켈레탈 애니메이션 사용법과 영상](docs/3d/2026-12-20_02_스켈레탈_애니메이션_사용법_completed.md)에서 세 직업의 동작을 확인하고 Player Inspector와 AnimationPlayer 사용법을 살펴보세요.
 
-[경량 물리 및 충돌 편집](docs/3d/physics.md)에서 77번 시험 전장의 문을 열고 이동·사격과 센서 이벤트를 확인할 수 있습니다.
+[경량 물리 및 충돌 편집](docs/3d/2026-12-20_03_충돌_편집과_시험_completed.md)에서 77번 시험 전장의 문을 열고 이동·사격과 센서 이벤트를 확인할 수 있습니다.
 
-[파티클 제작과 시연 영상](docs/3d/particles.md)에서 횃불을 움직이고 검 끝과 활시위에 효과를 붙여 보세요.
+[파티클 제작과 시연 영상](docs/3d/2026-12-20_04_파티클_만들기_completed.md)에서 횃불을 움직이고 검 끝과 활시위에 효과를 붙여 보세요.
 
-[조명과 그림자 편집](docs/3d/lighting.md)에서 낮과 황혼, 동굴을 비교하고 횃불과 점광원을 배치해 보세요.
+[조명과 그림자 편집](docs/3d/2026-12-20_05_횃불과_접촉_그림자_completed.md)에서 낮과 황혼, 동굴을 비교하고 횃불과 점광원을 배치해 보세요.
 
-[자동 LOD 제작과 비교 영상](docs/3d/lod.md)에서 GLB를 변환하고 Inspector에서 거리별 품질을 조절할 수 있습니다.
+[자동 LOD 제작과 비교 영상](docs/3d/2026-12-20_06_화면_크기에_맞춘_자동_LOD_completed.md)에서 GLB를 변환하고 Inspector에서 거리별 품질을 조절할 수 있습니다.
 
-[Godot 노드와 Dumlet 클래스 연동](docs/3d/node-classes.md)에서 같은 클래스에 서로 다른 HP와 문을 지정하고 두 경비병의 봉인을 풀어 보세요.
+[Godot 노드와 Dumlet 클래스 연동](docs/3d/2026-12-20_07_Godot_노드와_Dumlet_클래스_실습_completed.md)에서 같은 클래스에 서로 다른 HP와 문을 지정하고 두 경비병의 봉인을 풀어 보세요.
 
 소스 트리에서 [OpenGL ES 1.1 큐브 데모](examples/iso-cube/README.md)를 실행하려면 아래 명령을 사용하세요. Ubuntu 24.04의 기본 Mesa에서 ES 1.1 컨텍스트 생성이 실패할 때는 데모 문서의 별도 Mesa 준비 절차를 따르세요.
 
@@ -246,7 +254,7 @@ make -C examples/iso-cube run
 
 ## 카누용 빌드
 
-카누용 빌드에는 별도로 확보한 GPH Linux SDK와 32비트 실행 환경이 필요합니다. 원본 파일을 `warehouse/GPH_SDK-10.08-Linux.7z`에 놓고 `bash setup.sh`로 준비한 뒤 `./cloudpost.sh arm`을 실행합니다. 전체 PC32 비교 검사와 SD 카드 ZIP 생성은 [Cloudpost 실행 안내](docs/cloudpost/README.md)를 참고하세요.
+카누용 빌드에는 별도로 확보한 GPH Linux SDK와 32비트 실행 환경이 필요합니다. 원본 파일을 `warehouse/GPH_SDK-10.08-Linux.7z`에 놓고 `bash setup.sh`로 준비한 뒤 `./cloudpost.sh arm`을 실행합니다. 전체 PC32 비교 검사와 SD 카드 ZIP 생성은 [Cloudpost 실행 안내](docs/cloudpost/2026-12-20_Cloudpost_실행_안내_completed.md)를 참고하세요.
 
 Godot과 PC에서 실행을 확인하고 ARM 실행 파일 형식을 검사했습니다. 카누 실기 동작은 아직 확인하지 못했습니다.
 

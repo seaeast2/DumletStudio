@@ -7,6 +7,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import select
 import socket
 import struct
 import sys
@@ -67,9 +68,9 @@ class Channel:
     def receive(self,n,expected=0):
         buf = C.create_string_buffer(n)
         tag = C.c_ubyte()
-        if self.pull(self.rx,buf,None,C.byref(tag),read(self.sock,n+17),n+17,None,0) or tag.value!=expected:
+        if self.pull(self.rx,buf,None,C.byref(tag),read(self.sock,n+17),n+17,None,0) or (expected is not None and tag.value!=expected):
             raise ValueError("Unauthenticated reply")
-        return buf.raw
+        return (buf.raw,tag.value) if expected is None else buf.raw
 
 def payload(path):
     with zipfile.ZipFile(path) as z:
@@ -111,13 +112,101 @@ def deploy(host,parts,key,start=True):
               "Launch requested." if start else "Press A on Caanoo to play.")
         return mask
 
+
+def app_payload(app, path):
+    import re
+    import stat
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,23}", app):
+        raise ValueError("Use a lowercase app ID (1-24 letters, digits, - or _)")
+    def valid(name):
+        return len(name)<96 and all(re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*",x)
+                                     and not x.endswith(".") for x in name.split("/"))
+    if path.suffix.lower()==".gpe":
+        if not 0<path.stat().st_size<=8*1024**2:
+            raise ValueError("Invalid executable size")
+        parts={"app.gpe":path.read_bytes()}
+    else:
+        with zipfile.ZipFile(path) as z:
+            entries=[i for i in z.infolist() if not i.is_dir()]
+            names=[i.filename for i in entries]
+            if not 1<=len(names)<=32 or len(set(n.lower() for n in names))!=len(names) or "app.gpe" not in names:
+                raise ValueError("Expected app.gpe at ZIP root and up to 31 resources, no duplicates")
+            if any(not valid(i.filename) or stat.S_ISLNK(i.external_attr>>16) or
+                   not 0<i.file_size<=8*1024**2 for i in entries) or sum(i.file_size for i in entries)>16*1024**2:
+                raise ValueError("Invalid app path, type or size")
+            parts={n:z.read(n) for n in ["app.gpe"]+sorted(set(names)-{"app.gpe"})}
+    elf=parts["app.gpe"]
+    if len(elf)<52 or elf[:6]!=b"\x7fELF\x01\x01" or elf[18:20]!=b"\x28\0":
+        raise ValueError("Expected ARM32 little-endian ELF")
+    return parts
+
+def debug_console(ch):
+    # Keep the two stream states on one thread, including when stdin is piped.
+    readers=[ch.sock,sys.stdin]
+    while True:
+        ready,_,_=select.select(readers,[],[])
+        if ch.sock in ready:
+            msg,tag=ch.receive(256,None)
+            if tag==FINAL and not msg[0]:
+                print("App exit",msg[1],flush=True)
+                return msg[1]
+            if tag or not msg[0]:
+                raise ValueError("Unexpected debug record")
+            sys.stdout.buffer.write(msg[1:1+msg[0]])
+            sys.stdout.buffer.flush()
+        if sys.stdin in ready:
+            data=os.read(sys.stdin.fileno(),255)
+            if data:
+                ch.send((bytes([len(data)])+data).ljust(256,b"\0"))
+            else:
+                readers.remove(sys.stdin)
+
+def send_app(ch,app,parts,start=True,wait=False,debug=False):
+    wait=wait or debug
+    # Match the DLK1 first record length. Old receivers reject DLK2 before writing.
+    ch.send((b"DLK2"+ch.peer+struct.pack("<25sB",app.encode("ascii"),len(parts))).ljust(28+36*len(FILES),b"\0"))
+    ch.send(b"".join(struct.pack("<96sI32s",n.encode("ascii"),len(p),hashlib.sha256(p).digest())
+                     for n,p in parts.items()))
+    response=ch.receive(28)
+    mask,=struct.unpack("<I",response[24:])
+    if response[:24]!=ch.header or mask>>len(parts):
+        raise ValueError("Unexpected app response")
+    for i,(name,data) in enumerate(parts.items()):
+        if mask&(1<<i):
+            print("Sending",name,len(data),flush=True)
+            for pos in range(0,len(data),CHUNK):
+                ch.send(data[pos:pos+CHUNK])
+    ch.send(bytes([3 if debug else 2 if wait else int(start)]),FINAL)
+    if ch.receive(2,0 if wait else FINAL)!=b"OK":
+        raise ValueError("App installation not confirmed")
+    print("Installed",app,flush=True)
+    if debug:
+        return debug_console(ch)
+    if wait:
+        result=ch.receive(1,FINAL)[0]
+        print("App exit",result)
+        return result
+    return 0
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive",type=Path)
     parser.add_argument("--host",default=os.environ.get("CAANOO_IP"))
     parser.add_argument("--no-start",action="store_true")
+    parser.add_argument("--app",help="DLK2 app ID for a standalone .gpe or ZIP containing app.gpe")
+    parser.add_argument("--wait",action="store_true",help="Wait for app exit (up to 120 seconds)")
+    parser.add_argument("--debug",action="store_true",help="Connect stdin and stdout/stderr to a paired app")
     args=parser.parse_args()
+    if args.debug:
+        args.wait=True
+    if args.wait and (not args.app or args.no_start):
+        parser.error("--wait requires --app and automatic start")
     host=args.host or (CONFIG/"host").read_text().strip()
+    if args.app is not None:
+        parts=app_payload(args.app,args.archive)
+        with socket.create_connection((str(ipaddress.IPv4Address(host)),PORT),timeout=8) as sock:
+            sock.settimeout(120 if args.wait else 40)
+            sys.exit(send_app(Channel(sock,KEY.read_bytes()),args.app,parts,not args.no_start,args.wait,args.debug))
     deploy(host,payload(args.archive),KEY.read_bytes(),not args.no_start)
 
 if __name__=="__main__":

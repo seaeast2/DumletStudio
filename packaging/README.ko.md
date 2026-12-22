@@ -1,14 +1,14 @@
 # Dumlet Studio · Linux x86_64
 
-설치 폴더의 bin 디렉터리에서 아래 명령을 실행하세요. 작업 폴더는 새로 생성되며 기존 폴더를 덮어쓰지 않습니다.
+기본 설치 후 앱 메뉴에서 Dumlet Studio를 여세요. 아래는 선택 명령입니다. 새 프로젝트를 만들 때만 init을 사용하세요.
 
 ```bash
-./dumlet-studio init ~/CaanooGame
-./dumlet-studio editor ~/CaanooGame
-./dumlet-studio play ~/CaanooGame
-./dumlet-studio check ~/CaanooGame
-./dumlet-studio pc32 starcatch ~/CaanooGame
-./dumlet-studio build ~/CaanooGame
+dumlet-studio init ~/MyNewGame
+dumlet-studio editor ~/CaanooGame
+dumlet-studio play ~/CaanooGame
+dumlet-studio check ~/CaanooGame
+dumlet-studio pc32 starcatch ~/CaanooGame
+dumlet-studio build ~/CaanooGame
 ```
 
 - 편집기에서 godot/starcatch.tscn이나 movers.tscn을 열고 F6으로 실행합니다. 직접 실행할 때도 위 런처를 사용해야 컴파일러 위치가 전달됩니다. 신뢰하는 프로젝트만 여세요.
@@ -18,9 +18,9 @@
 - 카누의 기본 플레이어는 미리 빌드되어 있습니다. C/C++ 작업에는 동봉된 GPH SDK와 ARM 컴파일러를 사용할 수 있습니다. SDK 문서는 GPH_SDK/docs 아래에 있습니다.
 
 ```bash
-./dumlet-studio sdk
-./dumlet-studio sdk arm-gph-linux-gnueabi-gcc --version
-./dumlet-studio sdk bash
+dumlet-studio sdk
+dumlet-studio sdk arm-gph-linux-gnueabi-gcc --version
+dumlet-studio sdk bash
 # 위 셸 안에서 사용자 C 코드를 빌드하는 예
 "$CC" --sysroot="$SYSROOT" -mcpu=arm926ej-s -msoft-float main.c -o mygame.gpe
 exit

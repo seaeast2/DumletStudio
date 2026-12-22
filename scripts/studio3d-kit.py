@@ -7,12 +7,12 @@ import subprocess
 
 root=Path(__file__).resolve().parents[1]
 output=root/'build/studio3d-kit.zip'
-paths=['docs/3d/content.md','scripts/studio3d.py','scripts/godot-env.sh','scripts/dumlet_link.py',
+paths=['docs/3d/2026-12-20_08_Godot_Dumlet_게임_제작_안내_completed.md','scripts/studio3d.py','scripts/godot-env.sh','scripts/dumlet_link.py',
        'runtime/link/files.inc','runtime/link/game.mk','vendor/dumlet/out/dumletc',
        'godot/addons/dumlet/dumlet.gdextension','godot/addons/dumlet/libdumlet.so',
        'build/players/studio','build/players/studio.gpe','build/players/lod-probe',
        'tests/studio-player.py']
-paths+=['runtime/iso/'+f for f in ['content.mk','scene.gd','level_export.gd','rig_export.gd',
+paths+=['runtime/iso/'+f for f in ['content.mk','material.mk','scenery.gd','lod_glb.gd','scene.gd','level_export.gd','rig_export.gd',
                                  'studio/studio.dum','lod.py','nodes.py']]
 for folder in ['editor','starter']:
     paths+=sorted(str(p.relative_to(root)) for p in (root/'runtime/iso'/folder).rglob('*')

@@ -3,7 +3,7 @@ SOURCES ?= $(STUDIO)/runtime/iso/player.c
 VM := $(STUDIO)/vendor/dumlet
 include $(VM)/vm.mk
 PLAYER_SRC := $(SOURCES) $(STUDIO)/runtime/iso/iso.c $(STUDIO)/runtime/iso/gles.c $(DVM_SRC)
-PLAYER_DEPS := $(PLAYER_SRC) $(STUDIO)/runtime/iso/iso.h $(STUDIO)/runtime/iso/gles.h $(wildcard $(VM)/dvm/include/*.h $(VM)/dvm/*.inc *.h) Makefile $(STUDIO)/runtime/iso/project.mk
+PLAYER_DEPS := $(PLAYER_SRC) $(STUDIO)/runtime/iso/iso.h $(STUDIO)/runtime/iso/gles.h $(STUDIO)/runtime/iso/batches.h $(STUDIO)/runtime/iso/render_metrics.h $(wildcard $(VM)/dvm/include/*.h $(VM)/dvm/*.inc *.h) Makefile $(STUDIO)/runtime/iso/project.mk
 PLAYER_FLAGS := $(DVM_FLAGS) -I$(STUDIO)/runtime/iso -O2 -fwrapv
 .PHONY: pc arm run
 pc: build/$(GAME) build/game.vm
@@ -125,9 +125,8 @@ pc arm editor editor-check: build/lod.bin
 build/$(GAME): $(LOD_DIR)/lod.h
 PLAYER_DEPS += $(LOD_DIR)/lod.h
 .PHONY: lod-glb
-lod-glb: build/lod-probe
-	test -f "$(GLB)"
-	bash -ec 'project="$$PWD"; cd "$(STUDIO)"; source scripts/godot-env.sh; "$$bin" --headless --path "$$project" --script "$$PWD/runtime/iso/lod_glb.gd" -- "$$1" "$$project/build/import.mesh"' studio "$(abspath $(GLB))"
+lod-glb: export MATERIAL_POLICY = legacy
+lod-glb: build/lod-probe material-mesh
 	python3 $(LOD_DIR)/lod.py build/import.mesh build/import.lod --probe build/lod-probe
 	bash -ec 'project="$$PWD"; cd "$(STUDIO)"; source scripts/godot-env.sh; "$$bin" --headless --path "$$project" --script "$$PWD/runtime/iso/lod_compare.gd"'
 endif
@@ -135,3 +134,5 @@ endif
 ifneq ($(strip $(NODES)),)
 include $(STUDIO)/runtime/iso/nodes.mk
 endif
+
+include $(STUDIO)/runtime/iso/material.mk

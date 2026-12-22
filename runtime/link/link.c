@@ -1,5 +1,5 @@
-// Dumlet Link. One fixed game, one paired developer. Wire records contain
-// neither path names nor commands. PC and ARM926 use little endian fields.
+#define _GNU_SOURCE
+// Dumlet Link. Paired DLK1 Wick Tide and DLK2 app deployment on little-endian ARM926.
 #include <SDL.h>
 #include <SDL_gfxPrimitives.h>
 #include <sodium.h>
@@ -36,6 +36,9 @@ static SDL_Surface *screen;
 static SDL_Joystick *pad;
 static const char *status="Waiting for PC";
 
+static int directory(const char *name);
+#include "apps.inc"
+
 static void display(const char *message,int progress){
     if(testing)return;
     char address[64]="Waiting for Wi-Fi";
@@ -53,14 +56,14 @@ static void display(const char *message,int progress){
     boxColor(screen,0,0,319,239,0x0b162bff);
     boxColor(screen,0,0,319,3,0x48dbbaff);
     stringColor(screen,20,22,"D U M L E T   /   L I N K",0x48dbbaff);
-    stringColor(screen,20,48,"WICK TIDE    +    CAANOO",0xadc2dfff);
+    stringColor(screen,20,48,selected[0]?selected:"Wick Tide",0xadc2dfff);
     boxColor(screen,16,77,303,167,0x172c47ff);
     stringColor(screen,28,91,address,0xffffffff);
     stringColor(screen,28,121,message,0xffd38aff);
     boxColor(screen,28,145,290,149,0x304969ff);
     if(progress>0)boxColor(screen,28,145,28+262*progress/100,149,0x48dbbaff);
-    stringColor(screen,20,193,"A  Play installed game",0xffffffff);
-    stringColor(screen,20,213,"B  Exit Link",0xadc2dfff);
+    stringColor(screen,20,193,"A  Run     X  Next app",0xffffffff);
+    stringColor(screen,20,213,"B  Exit Link            v2.1",0xadc2dfff);
     SDL_Flip(screen);
 }
 static int ui(void){
@@ -82,6 +85,8 @@ static int input(void){
     SDL_Event e;
     int play=0;
     while(SDL_PollEvent(&e)){
+        if((e.type==SDL_JOYBUTTONDOWN&&e.jbutton.button==1)||
+           (e.type==SDL_KEYDOWN&&e.key.keysym.sym==SDLK_TAB)){cycleApp();display("Ready",0);}
         if(e.type==SDL_QUIT||(e.type==SDL_JOYBUTTONDOWN&&e.jbutton.button==2)||
            (e.type==SDL_KEYDOWN&&e.key.keysym.sym==SDLK_ESCAPE))quit=1;
         if((e.type==SDL_JOYBUTTONDOWN&&e.jbutton.button==0)||
@@ -124,12 +129,17 @@ static int finish(FILE *f,int ok){
     return !fclose(f)&&ok;
 }
 static int removeIfPresent(const char *path){return !unlink(path)||errno==ENOENT;}
-static char dest[COUNT][80],next[COUNT][32],old[COUNT][32];
+#include "debug.inc"
 static int recover(void){
     Journal j;
     if(!access("pending",F_OK)){
-        if(!exact("pending",&j,sizeof j))return 0;
-        for(int i=0;i<COUNT;i++){
+        if(exact("pending",&j,sizeof j))setupPaths(NULL);
+        else{
+            Pending pending;
+            if(!exact("pending",&pending,sizeof pending)||!setupPaths(&pending.app))return 0;
+            j=pending.journal;
+        }
+        for(int i=0;i<target.count;i++){
             if(!(j.change&(1u<<i)))continue;
             if(j.previous&(1u<<i)){
                 if(!access(old[i],F_OK)){
@@ -140,16 +150,18 @@ static int recover(void){
         sync();
         if(unlink("pending"))return 0;
     }else if(errno!=ENOENT)return 0;
-    for(int i=0;i<COUNT;i++)
+    for(int i=0;i<MAX_FILES;i++)
         if(!removeIfPresent(next[i])||!removeIfPresent(old[i]))return 0;
     return 1;
 }
 static int install(Journal j){
     if(!j.change)return 1;
     FILE *f=fopen("pending.tmp","wb");
-    if(!f||!finish(f,fwrite(&j,sizeof j,1,f)==1)||rename("pending.tmp","pending"))return 0;
+    Pending pending={j,target};
+    size_t size=target.id[0]?sizeof pending:sizeof j;
+    if(!f||!finish(f,fwrite(&pending,size,1,f)==1)||rename("pending.tmp","pending"))return 0;
     sync();
-    for(int i=0;i<COUNT;i++)if(j.change&(1u<<i)){
+    for(int i=0;i<target.count;i++)if(j.change&(1u<<i)){
         if((j.previous&(1u<<i))&&rename(dest[i],old[i]))return 0;
         if(rename(next[i],dest[i]))return 0;
     }
@@ -170,14 +182,19 @@ static int matches(int i,const Entry *entry){
     fclose(f);return ok;
 }
 static int storeFile(int fd,Stream *rx,int i,const Entry *e){
-    FILE *f=fopen(next[i],"wb");
-    if(!f)return 0;
+    int tmp=open(next[i],O_CREAT|O_EXCL|O_WRONLY,0600);
+    if(tmp<0)return 0;
+    FILE *f=fdopen(tmp,"wb");
+    if(!f){close(tmp);return 0;}
     crypto_hash_sha256_state hash;
     crypto_hash_sha256_init(&hash);
     for(unsigned left=e->size;left;){
         unsigned n=left>CHUNK?CHUNK:left;
         input();
-        if(quit||!receive(fd,rx,plain,n,0)||fwrite(plain,1,n,f)!=n)return finish(f,0);
+        if(quit||!receive(fd,rx,plain,n,0))return finish(f,0);
+        if(!testing&&target.id[0]&&!i&&left==e->size&&
+           (n<52||memcmp(plain,"\177ELF\1\1",6)||plain[18]!=40||plain[19]))return finish(f,0);
+        if(fwrite(plain,1,n,f)!=n)return finish(f,0);
         crypto_hash_sha256_update(&hash,plain,n);
         left-=n;
     }
@@ -186,6 +203,7 @@ static int storeFile(int fd,Stream *rx,int i,const Entry *e){
     if(!i&&chmod(next[i],0755)&&access(next[i],X_OK))return 0;
     return 1;
 }
+static char appStatus[40];
 static int session(int fd){
     Stream tx,rx;
     Byte header[24];
@@ -194,13 +212,24 @@ static int session(int fd){
     if(crypto_secretstream_xchacha20poly1305_init_push(&tx,header,key)||
        !transfer(fd,header,24,1)||!transfer(fd,response.challenge,24,0)||
        crypto_secretstream_xchacha20poly1305_init_pull(&rx,response.challenge,key)||
-       !receive(fd,&rx,&manifest,sizeof manifest,0)||memcmp(manifest.magic,"DLK1",4)||
+       !receive(fd,&rx,&manifest,sizeof manifest,0)||
        sodium_memcmp(manifest.challenge,header,24))return 0;
+    AppFile entries[MAX_FILES];
+    int app=!memcmp(manifest.magic,"DLK2",4);
+    if(app){
+        App a;memset(&a,0,sizeof a);
+        const Byte *info=(const Byte *)manifest.entry;
+        memcpy(a.id,info,APP_BYTES);
+        a.count=info[APP_BYTES];
+        if(!a.count||a.count>MAX_FILES||!receive(fd,&rx,entries,sizeof(AppFile)*a.count,0))return 0;
+        for(int i=0;i<a.count;i++)memcpy(a.paths[i],entries[i].path,PATH_BYTES);
+        if(!setupPaths(&a))return 0;
+    }else if(memcmp(manifest.magic,"DLK1",4)||!setupPaths(NULL))return 0;
     display("Checking game files",0);
     Journal j={0,0};
     uint32_t total=0;
-    for(int i=0;i<COUNT;i++){
-        Entry *e=manifest.entry+i;
+    for(int i=0;i<target.count;i++){
+        Entry *e=app?&entries[i].entry:manifest.entry+i;
         if(!e->size||e->size>8*1024*1024||(total+=e->size)>16*1024*1024)return 0;
         struct stat st;
         if(!lstat(dest[i],&st)){
@@ -212,19 +241,29 @@ static int session(int fd){
     }
     response.need=j.change;
     if(!reply(fd,&tx,&response,sizeof response,0))return 0;
-    for(int i=0;i<COUNT;i++)if(j.change&(1u<<i)){
-        display(files[i],100*i/COUNT);
-        if(!storeFile(fd,&rx,i,manifest.entry+i))return 0;
+    for(int i=0;i<target.count;i++)if(j.change&(1u<<i)){
+        display(app?target.paths[i]:files[i],100*i/target.count);
+        if(!storeFile(fd,&rx,i,app?&entries[i].entry:manifest.entry+i))return 0;
     }
     Byte start;
-    if(!receive(fd,&rx,&start,1,FINAL)||start>1)return 0;
+    if(!receive(fd,&rx,&start,1,FINAL)||start>(app?3:1))return 0;
     display("Saving to SD",100);
     if(!install(j))return 0;
-    if(!reply(fd,&tx,"OK",2,FINAL))return 1;
+    strcpy(selected,target.id);
+    if(!reply(fd,&tx,"OK",2,start>=2?0:FINAL))return 1;
+    if(start>=2){
+        display("Starting app",100);
+        Byte code=runApp(fd,&tx,&rx,start==3);
+        Byte result[RECORD]={0,code};
+        if(start==3)reply(fd,&tx,result,sizeof result,FINAL);
+        else reply(fd,&tx,&code,1,FINAL);
+        snprintf(appStatus,sizeof appStatus,"App exit %u",code);
+        return 3;
+    }
     return start?2:1;
 }
 static int runGame(void){
-    for(int i=0;i<COUNT;i++)if(access(dest[i],R_OK))return -1;
+    for(int i=0;i<target.count;i++)if(access(dest[i],R_OK))return -1;
     if(access(dest[0],X_OK))return -1;
     closeUI();
     pid_t pid=fork();
@@ -239,6 +278,15 @@ static int runGame(void){
     if(!ui())exit(3);
     return result>0&&WIFEXITED(code)?WEXITSTATUS(code):127;
 }
+// Reopening the Caanoo SDL framebuffer in the old process can hang. Send
+// the result first, then start a fresh receiver image like the Wick launcher.
+static void resumeApp(int launcher){
+    if(testing)return;
+    appTrace("restarting",launcher,0);
+    execl("./DumletLink.gpe","./DumletLink.gpe",launcher?"--resume-link":"--resume",
+          selected,appStatus,(char *)NULL);
+    _exit(3);
+}
 int main(int argc,char **argv){
     // The emulator test path has no video hardware or LAN listener.
     int launcher=argc==3&&!strcmp(argv[1],"--launcher");
@@ -247,15 +295,21 @@ int main(int argc,char **argv){
         snprintf(message,sizeof message,"Wick exit %d - wick-launch.log",atoi(argv[2]));
         status=message;
     }
+    if(argc==4&&(!strcmp(argv[1],"--resume-link")||!strcmp(argv[1],"--resume"))&&appId(argv[2])){
+        launcher=!strcmp(argv[1],"--resume-link");
+        strcpy(selected,argv[2]);
+        status=argv[3];
+    }
     testing=argc==2&&!strcmp(argv[1],"--loopback-test");
     char *slash=strrchr(argv[0],'/');
     if(slash){*slash=0;if(chdir(argv[0]))return 1;}
     if(sodium_init()<0||!exact("pair.key",key,sizeof key))return 2;
-    for(int i=0;i<COUNT;i++){
-        snprintf(dest[i],80,"../wick/%s",files[i]);
+    setupPaths(NULL);
+    for(int i=0;i<MAX_FILES;i++){
         snprintf(next[i],32,"update-%d.new",i);
         snprintf(old[i],32,"update-%d.old",i);
     }
+    if(selected[0])appTrace("starting UI",launcher,0);
     if(!ui())return 3;
     signal(SIGPIPE,SIG_IGN);
     int sock=socket(AF_INET,SOCK_STREAM,0),one=1;
@@ -265,8 +319,9 @@ int main(int argc,char **argv){
     if(sock<0||setsockopt(sock,SOL_SOCKET,SO_REUSEADDR,&one,sizeof one)||
        bind(sock,(struct sockaddr *)&addr,sizeof addr)||listen(sock,2))return 4;
     fcntl(sock,F_SETFD,FD_CLOEXEC);
-    if(!directory("../wick")||!directory("../wick/assets")||!recover())return 5;
+    if(!directory("apps")||!directory("../wick")||!directory("../wick/assets")||!recover())return 5;
     display(status,0);
+    if(selected[0])appTrace("ready",launcher,0);
     if(testing){puts("Ready");fflush(stdout);}
     int count=0;
     while(!quit){
@@ -279,14 +334,25 @@ int main(int argc,char **argv){
             struct timeval limit={5,0};
             setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&limit,sizeof limit);
             setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&limit,sizeof limit);
+            fcntl(fd,F_SETFD,FD_CLOEXEC);
             int rc=session(fd);
             close(fd);
+            if(rc==3)resumeApp(launcher);
             if(!rc&&!recover()){closeUI();return 6;}
-            status=rc?"Installed":"Update failed - retry";
+            status=rc==3?appStatus:rc?"Installed":"Update failed - retry";
             play=rc==2;
             display(status,rc?100:0);
         }
         if(play&&!quit){
+            if(selected[0]){
+                display("Starting app",100);
+                int result=runApp(-1,NULL,NULL,0);
+                snprintf(appStatus,sizeof appStatus,"App exit %d",result);
+                resumeApp(launcher);
+                status=appStatus;display(status,0);
+                continue;
+            }
+            setupPaths(NULL);
             display("Starting Wick Tide",100);
             if(launcher&&!access(dest[0],X_OK)){
                 close(sock);

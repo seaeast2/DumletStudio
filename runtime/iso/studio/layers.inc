@@ -12,7 +12,8 @@ static struct {
 
 static void flushQuads(void){
     if(layers.n){
-        iso_gl_quads(layers.texture,layers.vertex,layers.n,layers.world,layers.blend);
+        QuadBatch batch={layers.texture,layers.vertex,layers.n,layers.world,layers.blend};
+        if(!renderer_draw_quads(renderer,&batch))fault("layer batch");
         layers.n=0;layers.draws++;
     }
 }
@@ -50,9 +51,9 @@ static void makeFont(void){
     layers.bytes+=sizeof pixels;
 }
 static void layerStart(void){
+    if(!layers.active)return;
     layers.bytes=layers.draws=0;
     if(!layers.font)makeFont();
-    iso_gl_clear();
 }
 static void layerClose(void){
     iso_gl_release(layers.font);iso_gl_release(layers.sky);iso_gl_release(layers.mask);
@@ -95,18 +96,25 @@ static void showBackdrop(int key){
     quadRect(quadSlot(layers.sky,0,ISO_OPAQUE),0,0,320,240,0,0,40960,61440,0xffff,255);
     layers.scene=1;
 }
-static void beforeModels(int perspective){
-    if(layers.active){
-        flushQuads();
-        iso_gl_mesh_path(perspective?layers.meshPath:ISO_MESH_STANDARD);
-        iso_gl_models(perspective);
-    }
-    else if(gpu){iso_gl_begin(&image);if(perspective)iso_gl_perspective();}
-}
-static int finishLayers(void){
+static void finishLayers(void){
+    if(!layers.active)return;
     flushQuads();
     layers.frames++;
     if(layers.bytes>layers.peak)layers.peak=layers.bytes;
     layers.scene=0;
-    return iso_gl_present(&image);
+}
+static int backdropKey;
+static int restoreBackdrop(int key){
+    if(layers.active){
+        if(cachedBackdrop(key)){showBackdrop(key);return 1;}
+        layers.scene=0;
+    }else if(backdropKey==key){
+        memcpy(image.rgb,back.rgb,sizeof image.rgb);
+        return 1;
+    }
+    return 0;
+}
+static void saveBackdrop(int key){
+    if(layers.active)showBackdrop(key);
+    else {memcpy(back.rgb,image.rgb,sizeof image.rgb);backdropKey=key;}
 }

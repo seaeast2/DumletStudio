@@ -1,4 +1,5 @@
 #include "gles.h"
+#include "render_metrics.h"
 #include <GLES/gl.h>
 #ifdef _CAANOO_
 #include <GLES/egl.h>
@@ -10,6 +11,7 @@
 #include <string.h>
 
 #define F 65536
+static IsoMeshCost meshCost;
 static EGLDisplay display=EGL_NO_DISPLAY;
 static EGLSurface surface=EGL_NO_SURFACE;
 static EGLContext context=EGL_NO_CONTEXT;
@@ -22,6 +24,7 @@ static int hudValid;
 static void updateHud(const uint16_t *pixels){
     static uint16_t previous[240][320],strip[16*320];
     if(!hudValid){
+        METRIC(renderMetrics.uploads+=320*240*2);
         glTexSubImage2D(GL_TEXTURE_2D,0,0,0,320,240,GL_RGBA,GL_UNSIGNED_SHORT_5_5_5_1,pixels);
         memcpy(previous,pixels,sizeof previous);
         hudValid=1;
@@ -40,6 +43,7 @@ static void updateHud(const uint16_t *pixels){
         }
         if(!right)continue;
         int width=right-left;
+        METRIC(renderMetrics.uploads+=width*16*2);
         for(int j=0;j<16;j++){
             const uint16_t *row=pixels+(y+j)*320+left;
             memcpy(previous[y+j]+left,row,width*sizeof *pixels);
@@ -54,6 +58,7 @@ static const int sine[]={0,49,91,118,128,118,91,49,0,-49,-91,-118,-128,-118,-91,
 
 static void release_geometry(void);
 void iso_gl_close(void){
+    iso_gl_discard();
     release_geometry();
     if(display==EGL_NO_DISPLAY)return;
     if(tex[0])glDeleteTextures(2,tex);
@@ -66,10 +71,12 @@ void iso_gl_close(void){
 }
 int iso_gl_open(void){
     EGLConfig config; EGLint n=0,w=0,h=0;
+    const char *stage="display";
+    GLenum error=GL_NO_ERROR;
 #ifdef _CAANOO_
     OS_InitFakeOS();
     NativeWindowType window=OS_CreateWindow();
-    if(!window)return 0;
+    if(!window){fprintf(stderr,"Studio: OS_CreateWindow failed\n");return 0;}
     EGLint type=EGL_WINDOW_BIT;
 #else
     /* Linux preview renders offscreen, then passes pixels back to SDL 1.2. */
@@ -79,8 +86,12 @@ int iso_gl_open(void){
     EGLint attrs[]={EGL_SURFACE_TYPE,type,EGL_RED_SIZE,5,EGL_GREEN_SIZE,6,EGL_BLUE_SIZE,5,
                     EGL_DEPTH_SIZE,16,EGL_NONE};
     display=eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    if(display==EGL_NO_DISPLAY || !eglInitialize(display,NULL,NULL) ||
-       !eglChooseConfig(display,attrs,&config,1,&n) || !n)goto fail;
+    if(display==EGL_NO_DISPLAY)goto fail;
+    stage="initialize";
+    if(!eglInitialize(display,NULL,NULL))goto fail;
+    stage="config";
+    if(!eglChooseConfig(display,attrs,&config,1,&n)||!n)goto fail;
+    stage="surface";
 #ifdef _CAANOO_
     surface=eglCreateWindowSurface(display,config,window,NULL);
 #else
@@ -88,8 +99,12 @@ int iso_gl_open(void){
     surface=eglCreatePbufferSurface(display,config,dims);
 #endif
     if(surface==EGL_NO_SURFACE)goto fail;
+    stage="context";
     context=eglCreateContext(display,config,EGL_NO_CONTEXT,NULL);
-    if(context==EGL_NO_CONTEXT || !eglMakeCurrent(display,surface,surface,context))goto fail;
+    if(context==EGL_NO_CONTEXT)goto fail;
+    stage="make_current";
+    if(!eglMakeCurrent(display,surface,surface,context))goto fail;
+    stage="size";
 #ifdef _CAANOO_
     /* The GPH EGL driver can create a usable window without returning its
        dimensions via eglQuerySurface. Query the native window instead. */
@@ -101,6 +116,7 @@ int iso_gl_open(void){
        !eglQuerySurface(display,surface,EGL_HEIGHT,&h))goto fail;
 #endif
     if(w!=320 || h!=240)goto fail;
+    stage="gl_setup";
     glViewport(0,0,w,h);
     glMatrixMode(GL_PROJECTION);glLoadIdentity();
     glOrthox(0,320*F,240*F,0,-1024*F,1024*F);
@@ -118,11 +134,13 @@ int iso_gl_open(void){
         glTexImage2D(GL_TEXTURE_2D,0,i?GL_RGBA:GL_RGB,512,256,0,i?GL_RGBA:GL_RGB,
                      i?GL_UNSIGNED_SHORT_5_5_5_1:GL_UNSIGNED_SHORT_5_6_5,NULL);
     }
-    if(glGetError()!=GL_NO_ERROR)goto fail;
+    error=glGetError();
+    if(error!=GL_NO_ERROR)goto fail;
     fprintf(stderr,"Studio: %s / %s\n",glGetString(GL_VERSION),glGetString(GL_RENDERER));
+    fprintf(stderr,"Studio: vendor=%s size=%dx%d\n",glGetString(GL_VENDOR),w,h);
     return 1;
 fail:
-    fprintf(stderr,"Studio: EGL init failed (%x)\n",eglGetError());
+    fprintf(stderr,"Studio: EGL init failed stage=%s size=%dx%d egl=%x gl=%x\n",stage,w,h,eglGetError(),error);
     iso_gl_close();return 0;
 }
 static void layer(int front,const void *pixels){
@@ -139,14 +157,18 @@ static void layer(int front,const void *pixels){
     if(front)updateHud(pixels);
     else
 #endif
+    {
+        METRIC(renderMetrics.uploads+=320*240*2);
         glTexSubImage2D(GL_TEXTURE_2D,0,0,0,320,240,front?GL_RGBA:GL_RGB,
                         front?GL_UNSIGNED_SHORT_5_5_5_1:GL_UNSIGNED_SHORT_5_6_5,pixels);
+    }
     glVertexPointer(2,GL_SHORT,0,xy);glTexCoordPointer(2,GL_FIXED,0,uv);
     if(front){glAlphaFuncx(GL_GREATER,0);glEnable(GL_ALPHA_TEST);}
     glDrawArrays(GL_TRIANGLE_STRIP,0,4);
     glDisable(GL_ALPHA_TEST);glDisableClientState(GL_TEXTURE_COORD_ARRAY);glDisable(GL_TEXTURE_2D);
 }
 void iso_gl_begin(IsoCanvas *canvas){
+    meshCost=(IsoMeshCost){0};
     /* Camera maps y up, z toward the player. Match the software projection. */
     static const GLfixed view[]={F,0,0,0, 0,-49152,40960,0, 0,40960,49152,0, 0,0,0,F};
     glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
@@ -225,20 +247,32 @@ static Geometry *get_geometry(const IsoMesh *m){
 
 // A flat triangle takes its color from its final vertex. Positions a and b
 // can always refer to the original vertices. Duplicate c only on collision.
-typedef struct {GLfixed x,y,z;GLubyte r,g,b,a;} WorldPoint;
+typedef struct {GLfixed x,y,z;uint32_t rgba;} WorldPoint;
 // A single flush must leave space for a whole mesh plus one copy per face.
 enum { WORLD_MAX=ISO_VERTEX_LIMIT+ISO_FACE_LIMIT };
 static WorldPoint worldPoints[WORLD_MAX];
 static unsigned worldCount,indexCount;
 static int meshPath;
-static IsoMeshCost meshCost;
+void iso_gl_discard(void){
+    indexCount=worldCount=0;
+    meshPath=ISO_MESH_STANDARD;
+    meshCost=(IsoMeshCost){0};
+}
 static void flushWorld(void){
     if(!indexCount)return;
+#ifdef STUDIO_METRICS
+    unsigned begin=render_us();
+#endif
     glShadeModel(GL_FLAT);
     glVertexPointer(3,GL_FIXED,sizeof *worldPoints,worldPoints);
-    glColorPointer(4,GL_UNSIGNED_BYTE,sizeof *worldPoints,&worldPoints[0].r);
+    glColorPointer(4,GL_UNSIGNED_BYTE,sizeof *worldPoints,&worldPoints[0].rgba);
+#ifdef STUDIO_METRICS
+    unsigned submit=render_us();
+#endif
     glDrawElements(GL_TRIANGLES,indexCount,GL_UNSIGNED_SHORT,elements);
+    METRIC(renderMetrics.driver+=render_us()-submit);
     glShadeModel(GL_SMOOTH);
+    METRIC(renderMetrics.flush+=render_us()-begin);
     meshCost.draws++;
     worldCount=indexCount=0;
 }
@@ -252,6 +286,9 @@ static void compactMesh(const IsoMesh *m,const IsoPoint *points,int x,int y,int 
                         int size,int turn,int stride,int flash,const GLfixed *model){
     int merged=meshPath==ISO_MESH_MERGED;
     if(indexCount+3*m->nf>INDEX_MAX||worldCount+m->nv+m->nf>WORLD_MAX)flushWorld();
+#ifdef STUDIO_METRICS
+    unsigned tx=render_us();
+#endif
     unsigned count=m->nv;
     int sn=sine[turn&15]*size*4,cs=sine[(turn+4)&15]*size*4;
     WorldPoint *out=worldPoints+worldCount;
@@ -259,24 +296,40 @@ static void compactMesh(const IsoMesh *m,const IsoPoint *points,int x,int y,int 
         IsoPoint p=points[i];
         if(stride&&p.y<48)p.z+=(p.x<0?-stride:stride)*(48-p.y)/48;
         if(merged){
-            out[i]=(WorldPoint){x*F+p.x*cs+p.z*sn,y*F+p.y*size*512,z*F+p.z*cs-p.x*sn,0,0,0,0};
+            out[i]=(WorldPoint){x*F+p.x*cs+p.z*sn,y*F+p.y*size*512,z*F+p.z*cs-p.x*sn,0};
         }else batch[i]=(Vertex){p.x,p.y,p.z,0,0,0,0,0};
     }
+#ifdef STUDIO_METRICS
+    unsigned ix=render_us();
+    renderMetrics.xform+=ix-tx;
+#endif
     GLushort *idx=elements+indexCount;
-    for(unsigned i=0;i<m->nf;i++){
-        IsoFace f=m->f[i];
-        unsigned c=f.c;
-        unsigned col=f.color;
-        unsigned r=flash?255:(col>>8)&248,g=flash?255:(col>>3)&252,b=flash?255:(col&31)*8;
-        if(merged){
-            if(out[c].a){out[count]=out[c];c=count++;}
-            out[c].r=r;out[c].g=g;out[c].b=b;out[c].a=255;
-        }else{
-            if(batch[c].a){batch[count]=batch[c];c=count++;}
-            batch[c].r=r;batch[c].g=g;batch[c].b=b;batch[c].a=255;
+    if(merged){
+        /* GL_FLAT takes the last vertex color. Matching colors share that vertex.
+           The supported PC32 and ARM targets both store RGBA little-endian. */
+        for(unsigned i=0;i<m->nf;i++){
+            IsoFace f=m->f[i];
+            unsigned c=f.c,col=f.color;
+            uint32_t color=flash?0xffffffffu:0xff000000u|((col&31)<<19)|((col&2016)<<5)|(col>>8&248);
+            if(out[c].rgba!=color){
+                if(out[c].rgba){out[count]=out[c];c=count++;}
+                out[c].rgba=color;
+            }
+            *idx++=worldCount+f.a;*idx++=worldCount+f.b;*idx++=worldCount+c;
         }
-        *idx++=worldCount+f.a;*idx++=worldCount+f.b;*idx++=worldCount+c;
+    }else{
+        for(unsigned i=0;i<m->nf;i++){
+            IsoFace f=m->f[i];
+            unsigned c=f.c,col=f.color;
+            if(batch[c].a){batch[count]=batch[c];c=count++;}
+            batch[c].r=flash?255:(col>>8)&248;
+            batch[c].g=flash?255:(col>>3)&252;
+            batch[c].b=flash?255:(col&31)*8;
+            batch[c].a=255;
+            *idx++=f.a;*idx++=f.b;*idx++=c;
+        }
     }
+    METRIC(renderMetrics.index+=render_us()-ix);
     meshCost.vertices+=count;
     if(merged){worldCount+=count;indexCount+=3*m->nf;return;}
     glPushMatrix();glMultMatrixx(model);
@@ -290,6 +343,7 @@ static void compactMesh(const IsoMesh *m,const IsoPoint *points,int x,int y,int 
 }
 
 static void draw_mesh(const IsoMesh *m,const IsoPoint *dynamic,int x,int y,int z,int size,int turn,int stride,int flash){
+    METRIC(renderMetrics.meshes++);
     const int s=sine[turn&15],c=sine[(turn+4)&15];
     const GLfixed model[]={c*size*4,0,-s*size*4,0, 0,size*512,0,0,
                            s*size*4,0,c*size*4,0, x*F,y*F,z*F,F};
@@ -340,9 +394,17 @@ int iso_gl_end(IsoCanvas *canvas){
 }
 int iso_gl_present(IsoCanvas *canvas){
     flushWorld();
+#ifdef STUDIO_METRICS
+    unsigned start=render_us();
+#endif
 #ifdef _CAANOO_
     (void)canvas;
-    return glGetError()==GL_NO_ERROR && eglSwapBuffers(display,surface);
+    GLenum error=glGetError();
+    if(error!=GL_NO_ERROR){fprintf(stderr,"Studio: GL submit failed (%x)\n",error);return 0;}
+    int ok=eglSwapBuffers(display,surface);
+    if(!ok)fprintf(stderr,"Studio: EGL swap failed (%x)\n",eglGetError());
+    METRIC(renderMetrics.swaps+=ok;renderMetrics.output+=render_us()-start);
+    return ok;
 #else
     static unsigned char rgba[240][320][4];
     glReadPixels(0,0,320,240,GL_RGBA,GL_UNSIGNED_BYTE,rgba);
@@ -350,6 +412,7 @@ int iso_gl_present(IsoCanvas *canvas){
         unsigned char *c=rgba[239-y][x];
         canvas->rgb[y][x]=((c[0]&248)<<8)|((c[1]&252)<<3)|(c[2]>>3);
     }
+    METRIC(renderMetrics.reads++;renderMetrics.output+=render_us()-start);
     return glGetError()==GL_NO_ERROR;
 #endif
 }
@@ -390,6 +453,7 @@ void iso_gl_transient(const IsoMesh *m,int x,int y,int z,int size,int turn,int s
 
 // Native 16-bit textures. The caller owns each name until iso_gl_release.
 unsigned iso_gl_texture(int w,int h,int alpha,const uint16_t *data){
+    METRIC(if(data)renderMetrics.uploads+=w*h*2);
     GLuint id=0;
     GLenum format=alpha?GL_RGBA:GL_RGB;
     glGenTextures(1,&id);
@@ -401,6 +465,7 @@ unsigned iso_gl_texture(int w,int h,int alpha,const uint16_t *data){
     return id;
 }
 void iso_gl_patch(unsigned texture,int x,int y,int w,int h,int alpha,const uint16_t *data){
+    METRIC(renderMetrics.uploads+=w*h*2);
     glBindTexture(GL_TEXTURE_2D,texture);
     glTexSubImage2D(GL_TEXTURE_2D,0,x,y,w,h,alpha?GL_RGBA:GL_RGB,
                     alpha?GL_UNSIGNED_SHORT_4_4_4_4:GL_UNSIGNED_SHORT_5_6_5,data);

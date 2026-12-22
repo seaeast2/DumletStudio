@@ -38,6 +38,8 @@ func preview():
     var env=lighting()
     var base=null
     runtime_view=null
+    # A linked 3D level supplies its own terrain and camera.
+    if get_node_or_null("Scenery") is Node3D: return
     if stamp:
         var view=ViewData.new()
         base=view.read_stage(stage_id)

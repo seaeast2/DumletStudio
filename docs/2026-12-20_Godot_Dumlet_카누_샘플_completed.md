@@ -1,6 +1,6 @@
 # Godot · Dumlet · GPH SDK 통합 실험
 
-2026-12-20 개발 환경과 샘플 실행 검증 완료. [실행 안내](cloudpost/README.md) · `dist/cloudpost.zip`은 로컬 빌드로 생성
+2026-12-20 개발 환경과 샘플 실행 검증 완료. [실행 안내](cloudpost/2026-12-20_Cloudpost_실행_안내_completed.md) · `dist/cloudpost.zip`은 로컬 빌드로 생성
 
 카누 실기 구동은 미검증이다. 기존 Screen 색 띠 실험과 분리해 진행한다. Docker와 QEMU는 사용하지 않는다.
 
@@ -43,7 +43,7 @@
 
 - [x] UTF-8 문자열과 정수·실수 변환 출력 `카누 15 1.25` 확인.
 - [x] Godot F5용 무입력 재생 데이터 640프레임과 360프레임 생성. 두 장면의 네이티브 APNG 캡처를 저장했다.
-- [x] [실행 안내와 캡처](cloudpost/README.md), [일반 WSL 검증 스크립트](../scripts/wsl-test.sh) 추가. Godot 4 실행과 GPH 빌드 성공 여부는 build/cloud/wsl.log에서 확인한다.
+- [x] [실행 안내와 캡처](cloudpost/2026-12-20_Cloudpost_실행_안내_completed.md), [일반 WSL 검증 스크립트](../scripts/wsl-test.sh) 추가. Godot 4 실행과 GPH 빌드 성공 여부는 build/cloud/wsl.log에서 확인한다.
 
 ### 2026-12-20 · 깨끗한 작업 폴더 재현
 

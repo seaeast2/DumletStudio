@@ -176,7 +176,6 @@ static void ground(void){
         floorSpans(&back,0);
     }
     memcpy(image.rgb,back.rgb,sizeof image.rgb);
-    if(!gpu)memset(image.z,0x80,sizeof image.z);
 }
 static IsoPoint project(int x,int y,int z){
     IsoPoint p;

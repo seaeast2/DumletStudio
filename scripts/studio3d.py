@@ -68,7 +68,7 @@ def asset_index(m, backdrop=b""):
     names=[token(m[k]).encode() for k in ('bank','save','prefs')]
     if names[1]==names[2] or not names[1].endswith(b'.sav') or not names[2].endswith(b'.cfg'):
         raise ValueError('expected separate .sav and .cfg paths')
-    flags=bool(m.get('layout'))+2*bool(m.get('rig'))+4*bool(backdrop)
+    flags=bool(m.get('layout'))+2*bool(m.get('rig'))+4*bool(backdrop)+8*bool(m.get("scenery"))
     header=struct.pack('<4s6H64s48s48s48s',b'DST1',m['models'],m['required'],m['start'],flags,
                        len(extended)//26,len(labels),title,*names)
     out=bytearray(header+bitmap+extended+score)
@@ -120,7 +120,7 @@ def build(package):
     if m['version']!=1: raise ValueError('expected project version 1')
     name=token(m['id'])
     bank=source('assets/'+token(m['bank']))
-    if name in {'assets','game.vm','levels.bin','nodes.bin','rig.bin','layout.bin','lod.bin','package.zip'} or bank.name=='glyphs.bin':
+    if name in {'assets','game.vm','levels.bin','nodes.bin','scenery.bin','rig.bin','layout.bin','lod.bin','package.zip'} or bank.name=='glyphs.bin':
         raise ValueError('project name or bank collides with a runtime resource')
     if not (1<=m['models']<=96 and 1<=m['start']<=32767 and 0<=m['required']<=256):
         raise ValueError('invalid catalog bounds')
@@ -152,6 +152,8 @@ def build(package):
         # The temporary directory is the entire candidate SD payload.
         subprocess.run([COMPILER,'--verify-ir','--opt=2','--regalloc=linear','-o',root/'game.vm',
                         ISO/'studio/studio.dum',*scripts],check=True,timeout=90)
+        if m.get('scenery'):
+            export('scenery.gd',res(source(m['scenery'])),res(root/'scenery.bin'))
         if m.get('layout'):
             export('scene.gd','export',res(source(m['layout'])),res(root/'layout.bin'))
         if m.get('rig'):
@@ -167,7 +169,7 @@ def build(package):
         shutil.copy(TOOLS/'studio',pc)
         subprocess.run([pc,'--validate'],check=True,timeout=20)
         files=['game.vm','levels.bin','nodes.bin','lod.bin','assets/'+bank.name,'assets/glyphs.bin',
-               *[f+'.bin' for f in ('layout','rig') if m.get(f)],*m.get('licenses',[])]
+               *[f+'.bin' for f in ('layout','rig','scenery') if m.get(f)],*m.get('licenses',[])]
         if m.get("editor_preview") is True:
             bake_viewports(root,pc,files)
         if package:
@@ -185,7 +187,7 @@ def build(package):
             print(dest,dest.stat().st_size,'bytes')
         for f in files+[name]:
             update(BUILD/f,(root/f).read_bytes(),f in (name,name+'.gpe'))
-        for f in ['layout.bin','rig.bin']:
+        for f in ['layout.bin','rig.bin','scenery.bin']:
             if f not in files:(BUILD/f).unlink(missing_ok=True)
         print('Studio ready',name,'VM', (BUILD/'game.vm').stat().st_size)
 

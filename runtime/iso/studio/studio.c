@@ -12,6 +12,10 @@
 #include "dvm_string.h"
 #include "dvm_external_ffi.h"
 #include "gles.h"
+#include "render_metrics.h"
+#ifdef STUDIO_METRICS
+RenderMetrics renderMetrics;
+#endif
 #include "levels.h"
 #include "rig.h"
 

@@ -39,6 +39,13 @@ func encode(root,path):
     if id<1 or id>32767 or ids.has(id): return invalid("invalid or duplicate ID %d"%id)
     ids[id] = path
     var markers = root.get_children()
+    # Scenery is exported by scenery.gd. Do not count the linked background as a marker.
+    for child in markers.duplicate():
+        if child.name=="Scenery" and child.scene_file_path!="":
+            var manifest=JSON.parse_string(FileAccess.get_file_as_string("res://project.json"))
+            if child.scene_file_path!="res://"+str(manifest.get("scenery","")) or child.transform!=Transform3D.IDENTITY:
+                return invalid("link the configured scenery scene at identity")
+            markers.erase(child)
     if markers.size()>32: return invalid("maximum 32 markers per level")
     if not export_actors(markers,id,path): return false
     total += markers.size()

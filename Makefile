@@ -82,7 +82,7 @@ test-installer:
 .PHONY: link link-sd test-link
 build/link/sodium/lib/libsodium.a: scripts/build-link-sodium.sh
 	bash scripts/build-link-sodium.sh
-build/link/DumletLink.gpe: runtime/link/link.c runtime/link/files.inc build/link/sodium/lib/libsodium.a
+build/link/DumletLink.gpe: runtime/link/link.c runtime/link/apps.inc runtime/link/debug.inc runtime/link/files.inc build/link/sodium/lib/libsodium.a
 	bash -ec 'source env.sh; "$$CC" --sysroot="$$SYSROOT" -std=gnu99 -mcpu=arm926ej-s -msoft-float -Os -Wall -Wextra -fsigned-char -Ibuild/link/sodium/include -I"$$SYSROOT/usr/include/SDL" $< build/link/sodium/lib/libsodium.a "$$SYSROOT/usr/lib/libSDL_gfx.a" -Wl,--gc-sections,-rpath-link,"$$SYSROOT/usr/lib:$$SYSROOT/lib" -lSDL -lm -lpthread -s -o $@'
 	bash verify.sh $@ >build/link/arm.txt
 link: build/link/DumletLink.gpe
@@ -116,3 +116,21 @@ test-mesh-limits:
 	mkdir -p build
 	gcc -m32 -O2 -Wall -Iruntime/iso tests/mesh-limits.c runtime/iso/iso.c runtime/iso/gles.c -lGLESv1_CM -lEGL -o build/mesh-limits
 	EGL_PLATFORM=surfaceless $(if $(wildcard build/mesa22/usr/lib/i386-linux-gnu/dri/swrast_dri.so),LD_LIBRARY_PATH=$(CURDIR)/build/mesa22/usr/lib/i386-linux-gnu LIBGL_DRIVERS_PATH=$(CURDIR)/build/mesa22/usr/lib/i386-linux-gnu/dri) ./build/mesh-limits
+
+.PHONY: link-probe
+link-probe: build/link/gles-probe.gpe
+build/link/gles-probe.gpe: examples/gles-probe/main.c
+	mkdir -p build/link
+	bash -ec 'source env.sh; "$$CC" --sysroot="$$SYSROOT" -std=gnu99 -mcpu=arm926ej-s -msoft-float -Os -Wall -Wextra -fsigned-char $< -L"$$SYSROOT/usr/lib" -Wl,-rpath-link,"$$SYSROOT/usr/lib:$$SYSROOT/lib" -lopengles_lite -lglport -lstdc++ -lrt -lm -s -o $@'
+
+.PHONY: update-link
+update-link: link link-probe
+	powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$$(wslpath -w "$(CURDIR)/scripts/update-link.ps1")" -Drive "$(DRIVE)" -Build "$$(wslpath -w "$(CURDIR)/build/link")" -Key "$$(wslpath -w "$$HOME/.config/dumlet-studio/link.key")" $(if $(filter 1,$(PROBE)),-Probe)
+
+.PHONY: test-renderer test-materials
+test-renderer:
+	mkdir -p build
+	gcc -m32 -O2 -Wall -Wextra -Iruntime/renderer tests/renderer.c runtime/renderer/*.c runtime/iso/iso.c runtime/iso/fx.c runtime/iso/gles.c -lGLESv1_CM -lEGL -lm -o build/test-renderer
+	EGL_PLATFORM=surfaceless $(if $(wildcard build/mesa22/usr/lib/i386-linux-gnu/dri/swrast_dri.so),LD_LIBRARY_PATH=$(CURDIR)/build/mesa22/usr/lib/i386-linux-gnu LIBGL_DRIVERS_PATH=$(CURDIR)/build/mesa22/usr/lib/i386-linux-gnu/dri) ./build/test-renderer
+test-materials:
+	bash -ec 'source scripts/godot-env.sh; GODOT="$$bin" python3 tests/materials.py'

@@ -1,6 +1,10 @@
 // Script-controlled camera sequences exercise the normal draw path.
 static int sampleFrame(int op,int value){
     static uint32_t begin,bytes,batches,calls,vertices;
+#ifdef STUDIO_METRICS
+    static RenderMetrics samples[256];
+    static unsigned meshCalls[256];
+#endif
     static int variant,rows,changed,frustum,hidden,grid;
     static uint16_t reference[240][320];
     static const char *labels[]={"STREAM ES","RESIDENT ES","RESIDENT LOW","CPU DRAW","RESIDENT STILL","INDEXED FLAT","MERGED FLAT"};
@@ -16,7 +20,14 @@ static int sampleFrame(int op,int value){
     case 1:begin=millis();rows=bytes=batches=calls=vertices=0;break;
     case 2:{
         IsoMeshCost cost=iso_gl_mesh_cost();
-        if(layers.active){bytes+=layers.bytes;batches+=layers.draws;calls+=cost.draws;vertices+=cost.vertices;}
+        if(layers.active){bytes+=layers.bytes;batches+=layers.draws;}
+        if(gpu){calls+=cost.draws;vertices+=cost.vertices;}
+#ifdef STUDIO_METRICS
+        if(rows>=256)return fault("sample limit");
+        renderMetrics.cache=iso_gl_cache_bytes();
+        samples[rows]=renderMetrics;
+        meshCalls[rows]=gpu?cost.draws:0;
+#endif
         rows++;break;
     }
     case 3:{
@@ -24,6 +35,13 @@ static int sampleFrame(int op,int value){
         int ms=(millis()-begin+rows/2)/rows;
         fprintf(stderr,"%s ms=%d B=%u batches=%u mesh_calls=%u vertices=%u\n",
             labels[variant],ms,bytes/rows,batches/rows,calls/rows,vertices/rows);
+#ifdef STUDIO_METRICS
+        for(int i=0;i<rows;i++){
+            RenderMetrics m=samples[i];
+            fprintf(stderr,"render mode=%d frame=%d active=%s draw_us=%u output_us=%u meshes=%u gl_mesh_calls=%u upload=%u swaps=%u reads=%u cache=%u transform_us=%u indices_us=%u flush_us=%u driver_us=%u\n",
+                variant,i,gpu?"es":"cpu",m.draw,m.output,m.meshes,meshCalls[i],m.uploads,m.swaps,m.reads,m.cache,m.xform,m.index,m.flush,m.driver);
+        }
+#endif
         capture("compare",variant);
         return ms;
     }

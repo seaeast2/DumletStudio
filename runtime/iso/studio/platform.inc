@@ -70,11 +70,27 @@ static int peakKiB(void){
     }
     return peak;
 }
-static int showFrame(void){
+static int captureOnly,requireES;
+static FrameDesc outputFrame(int perspective){
+    FrameDesc frame={layers.active?RENDER_RESIDENT:gpu?RENDER_STREAM:RENDER_CPU,
+                     perspective,layers.meshPath,captureOnly};
 #ifdef _CAANOO_
-    if(esOpen)return 1;
+    frame.capture_only=!gpu&&(captureOnly||compare);
 #endif
-    return !screen||(SDL_BlitSurface(surface,NULL,screen,NULL)>=0&&SDL_Flip(screen)>=0);
+    return frame;
+}
+static int finishOutput(void){
+    if(!renderer_end(renderer))return fault("render failed");
+#ifdef _CAANOO_
+    if(gpu&&!renderer_present(renderer,NULL))return fault("EGL present");
+#endif
+    return 0;
+}
+static int displayCanvas(void){
+    return screen&&SDL_BlitSurface(surface,NULL,screen,NULL)>=0&&SDL_Flip(screen)>=0;
+}
+static int showFrame(void){
+    return !renderer_pending(renderer)||renderer_present(renderer,displayCanvas);
 }
 static void capture(const char *name,int n){
 #ifndef _CAANOO_
@@ -121,6 +137,15 @@ static int frameInput(void){
     if(!compare&&!testing){
         int cost=millis()-frameStart;
         frameCost(cost);
+#ifdef _CAANOO_
+        if(scenery&&elapsed<=50){
+            static unsigned sum,over;
+            sum+=cost;
+            over+=cost>50;
+            if(elapsed==50&&getenv("DUMLET_DEBUG"))
+                fprintf(stderr,"scene backend=%s frames=50 compute_ms=%u over50=%u peakKiB=%d\n",gpu?"es":"cpu",sum,over,peakKiB());
+        }
+#endif
         Uint32 wait=frameDelay(&cadence,SDL_GetTicks());
         if(wait)SDL_Delay(wait);
     }
@@ -131,12 +156,31 @@ static int frameInput(void){
 }
 #include "measure.inc"
 static int startDisplay(int force){
-    if(testing&&!compare&&!getenv("STUDIO_ES"))return 1;
-    if(SDL_Init(SDL_INIT_TIMER|SDL_INIT_JOYSTICK))return 0;
-    atexit(SDL_Quit);
-    if(force&&!getenv("STUDIO_CPU"))gpu=iso_gl_open();
-    esOpen=gpu;rendererError=force&&!gpu;
-    if(compare&&!gpu)return 0;
+    int offline=editorPreview||(testing&&!compare&&!getenv("STUDIO_ES")&&!requireES);
+    captureOnly=testing||editorPreview;
+    if(!offline){
+        if(SDL_Init(SDL_INIT_TIMER|SDL_INIT_JOYSTICK))return 0;
+        atexit(SDL_Quit);
+    }
+    int requestES=!offline&&force&&!getenv("STUDIO_CPU");
+    renderer=renderer_open(&image,requestES,compare||requireES);
+    if(!renderer){
+        fprintf(stderr,"renderer requested=gles11 failure=open required=1\n");
+        return 0;
+    }
+    esOpen=gpu=renderer_has_es(renderer);
+    rendererError=requestES&&!gpu;
+    fprintf(stderr,"renderer requested=%s active=%s context_open=%d failure=%s\n",
+            compare?"compare":requestES?"gles11":"cpu",gpu?"gles11":"cpu",esOpen,
+            rendererError?"open":"none");
+    if(scenery){
+        const char *path=getenv("STUDIO_STATIC");
+        int policy=path&&!strcmp(path,"prefer")?STATIC_PREFER_VBO:path&&!strcmp(path,"vbo")?STATIC_REQUIRE_VBO:STATIC_ARRAY;
+        if(!scenery_prepare(renderer,scenery,policy))return 0;
+        StaticCost cost=scenery_cost(scenery);
+        fprintf(stderr,"DUV1 backend=%s vbos=%u vertices_B=%u textures_B=%u\n",gpu?"es":"cpu",cost.vbos,cost.vertex_bytes,cost.texture_bytes);
+    }
+    if(offline)return 1;
     if(!testing){
 #ifdef _CAANOO_
         if(!gpu)
@@ -155,7 +199,7 @@ static int startDisplay(int force){
             if(!SDL_InitSubSystem(SDL_INIT_AUDIO)&&!SDL_OpenAudio(&spec,NULL)){soundOn=1;SDL_PauseAudio(0);}
         }
     }
-    layers.active=gpu&&!lightPreview&&!getenv("STUDIO_STREAM");
+    layers.active=gpu&&(scenery||(!lightPreview&&!getenv("STUDIO_STREAM")));
     const char *path=getenv("STUDIO_MESH");
     layers.meshPath=path&&!strcmp(path,"standard")?ISO_MESH_STANDARD:
                     path&&!strcmp(path,"flat")?ISO_MESH_FLAT:ISO_MESH_MERGED;
@@ -180,7 +224,7 @@ int main(int argc,char **argv){
 #endif
     if(argc>1){
         const char *opt=argv[1];
-        if(!strcmp(opt,"--validate")){nodeClose();return 0;}
+        if(!strcmp(opt,"--validate")){scenery_free(scenery);nodeClose();return 0;}
 #ifndef _CAANOO_
         if(!strcmp(opt,"--editor-stage")&&argc==3){
             previewID=atoi(argv[2]);if(!lookupLevel(previewID))return 2;
@@ -191,6 +235,7 @@ int main(int argc,char **argv){
             previewID=atoi(argv[2]);if(!lookupLevel(previewID))return 2;
             strcpy(savePath,"preview.sav");
         }else if(!strcmp(opt,"--es")){force=1;rendererLock=1;}
+        else if(!strcmp(opt,"--require-es")){force=requireES=rendererLock=1;}
         else if(!strcmp(opt,"--cpu")){force=0;rendererLock=1;}
         else if(!strcmp(opt,"--compare")){compare=1;force=1;}
         else if(!strcmp(opt,"--visibility")){visibility=1;testing=1;}
@@ -203,11 +248,19 @@ int main(int argc,char **argv){
 #ifndef _CAANOO_
     if(compare)testing=1;
 #endif
+#if defined(STUDIO_METRICS) && defined(_CAANOO_)
+    // A standalone diagnostic package exits to Link after the scripted run.
+    if(argc==1&&getenv("DUMLET_DEBUG"))testing=compare=force=1;
+#endif
     if(testing||compare)strcpy(savePath,"replay.sav");
     if(!testing&&!compare)readPrefs();
 
     if(getenv("STUDIO_CPU"))force=0;
-    if(!editorPreview&&!startDisplay(force))return compare?68:5;
+    if(!startDisplay(force)){
+        scenery_free(scenery);
+        renderer_close(renderer);
+        return compare||requireES?68:5;
+    }
     frameStart=millis();
     int rc=runScript();
     free(backdropPixels);
@@ -219,7 +272,9 @@ int main(int argc,char **argv){
     if(smoke&&elapsed!=12)rc=1;
     if(testing)fprintf(stderr,"ticks=%d frames=%d peakKiB=%d\n",elapsed,frames,peakKiB());
     leaveWatch();nodeClose();sk_free(&rig);
-    if(esOpen){layerClose();iso_gl_close();}
+    scenery_free(scenery);
+    if(esOpen)layerClose();
+    renderer_close(renderer);
     if(soundOn)SDL_CloseAudio();
     if(pad)SDL_JoystickClose(pad);
     if(surface)SDL_FreeSurface(surface);
