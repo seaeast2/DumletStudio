@@ -5,6 +5,31 @@
 #define RED RGB(250,74,79)
 #define TEAL RGB(82,240,219)
 #define Y(z) ((z)*5/8)
+// RGB565 in the low word and opacity in bits 16..23. The feathered disc
+// already occupies the third sprite cell of the shared font atlas.
+static void blendRect(int op,int x,int y,int w,int h,unsigned ink){
+    int alpha=(ink>>16)&255,add=op==8,soft=op!=7;
+    if(w<=0||h<=0||!alpha||x>=320||y>=240||x+w<=0||y+h<=0)return;
+    if(layers.scene){
+        IsoQuadVertex *q=quadSlot(layers.font,0,add?ISO_ADD:ISO_ALPHA);
+        quadRect(q,x,y,w,h,(soft?64:0)*256,SPRITE_Y*128,32*256,32*128,ink&65535,alpha);
+        return;
+    }
+    int r=(ink>>11)&31,g=(ink>>5)&63,b=ink&31;
+    for(int j=clamp(y,0,240);j<y+h&&j<240;j++){
+        int dy=soft?(2*(j-y)+1)*32/h-32:0;
+        for(int i=clamp(x,0,320);i<x+w&&i<320;i++){
+            int dx=soft?(2*(i-x)+1)*32/w-32:0;
+            int a=alpha*clamp(1024-dx*dx-dy*dy,0,1024)/1024;
+            if(!a)continue;
+            int c=image.rgb[j][i],keep=add?255:255-a;
+            int red=((c>>11)*keep+r*a+127)/255;
+            int green=(((c>>5)&63)*keep+g*a+127)/255;
+            int blue=((c&31)*keep+b*a+127)/255;
+            image.rgb[j][i]=(clamp(red,0,31)<<11)|(clamp(green,0,63)<<5)|clamp(blue,0,31);
+        }
+    }
+}
 static void box(int x,int y,int w,int h,int c){
     if(layers.scene){sprite(x,y,w,h,1,SPRITE_Y,1,1,c,255);return;}
     int end=clamp(x+w,0,320),bot=clamp(y+h,0,240);

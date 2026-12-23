@@ -48,6 +48,16 @@ Scenery *scenery_read(const char *file){
            fread(m->indices,2,m->ni,f)!=m->ni)goto fail;
         for(unsigned k=0;k<m->nv*5;k++)
             if(!(fabsf(m->coords[k])<=(k<m->nv*3?512.f:2.f)))goto fail;
+        for(int axis=0;axis<3;axis++){
+            float lo=m->coords[axis],hi=lo;
+            for(unsigned k=1;k<m->nv;k++){
+                float v=m->coords[3*k+axis];
+                if(v<lo)lo=v;
+                if(v>hi)hi=v;
+            }
+            m->center[axis]=(lo+hi)*.5f;
+            m->half[axis]=(hi-lo)*.5f+.001f;
+        }
         for(unsigned k=0;k<m->ni;k++)if(m->indices[k]>=m->nv)goto fail;
     }
     if(ftell(f)!=header[3]||fgetc(f)!=EOF||ferror(f))goto fail;
@@ -67,15 +77,42 @@ int scenery_prepare(Renderer *r,Scenery *s,int policy){
     if(!static_upload(s,policy)){scenery_release(s);return 0;}
     return 1;
 }
+// Reject whole off-screen sectors before submitting
+// their textured geometry. Use the farthest point for a conservative extent.
+static int inView(const Surface *m,const StaticCamera *cam){
+    const float *v=cam->view,*p=m->center,*h=m->half;
+    float depth=-(v[2]*p[0]+v[6]*p[1]+v[10]*p[2]+v[14]);
+    float dz=fabsf(v[2])*h[0]+fabsf(v[6])*h[1]+fabsf(v[10])*h[2];
+    float farZ=depth+dz;
+    if(farZ<.1f||depth-dz>100.f)return 0;
+    float x=v[0]*p[0]+v[8]*p[2]+v[12];
+    float dx=fabsf(v[0])*h[0]+fabsf(v[8])*h[2];
+    float y=v[1]*p[0]+v[5]*p[1]+v[9]*p[2]+v[13];
+    float dy=fabsf(v[1])*h[0]+fabsf(v[5])*h[1]+fabsf(v[9])*h[2];
+    return (fabsf(x)-dx)*cam->projection[0]<=farZ &&
+           (fabsf(y)-dy)*cam->projection[5]<=farZ;
+}
 int renderer_draw_scenery(Renderer *r,Scenery *s,const StaticCamera *camera){
     if(!r||!s||!camera||r->state!=MODELS||r->frame.mode==RENDER_STREAM)return 0;
     if(s->prepared!=(r->frame.mode==RENDER_CPU?1:2))return 0;
+    for(unsigned i=0;i<s->count;i++){
+        s->surfaces[i].visible=inView(s->surfaces+i,camera);
+        s->cost.draws+=s->surfaces[i].visible;
+    }
     if(s->prepared==1)static_cpu(r->canvas,s,camera);
     else static_gl(s,camera);
-    s->cost.draws+=s->count;
     return 1;
 }
 StaticCost scenery_cost(const Scenery *s){return s->cost;}
+void scenery_pitch(StaticCamera *cam,int half_degrees){
+    float angle=half_degrees*0.00872664626f;
+    float co=cosf(angle),si=sinf(angle);
+    for(int i=0;i<16;i+=4){
+        float y=cam->view[i+1],z=cam->view[i+2];
+        cam->view[i+1]=co*y+si*z;
+        cam->view[i+2]=co*z-si*y;
+    }
+}
 void scenery_camera(const Scenery *s,StaticCamera *c,int x,int y,int z,int yaw){
     float a=s->yaw+yaw*0.00872664626f,co=cosf(a),si=sinf(a);
     float px=s->eye[0]+x/256.f,py=s->eye[1]+y/256.f,pz=s->eye[2]+z/256.f;

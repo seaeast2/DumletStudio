@@ -1,5 +1,6 @@
+#include "music.inc"
 static unsigned char melody[64],bass[5][8];
-// Mono U8 at 22050 Hz. Two triangle oscillators and a swept effects voice.
+// Both music sources share the swept effects voice at 22050 Hz.
 // Only touch the audio thread's input controls with SDL's device lock held.
 static int voice,musicAct,musicLevel=2,effectsLevel=2;
 static unsigned percussion;
@@ -29,9 +30,17 @@ static void audio(void *unused,Uint8 *data,int len){
         freq=start[voice];slope=delta[voice];remaining=voice==4?4600:1400;
         percussion=voice==2?1701:0;voice=0;
     }
+#ifdef _CAANOO_
+    // SDL 1.2's U8 mono conversion on the Caanoo DSP consumes only half
+    // the expected samples per second. Supply native S16 stereo frames.
+    int16_t *out=(int16_t*)data;
+    len/=2*sizeof(*out);
+#endif
     for(int i=0;i<len;i++){
         int sample=0;
-        if(musicLevel){
+        if(trackCount){
+            sample=musicSample()*musicLevel/2;
+        }else if(musicLevel){
             if(!beat){
                 beat=7350;
                 if(melody[idx]){note=melody[idx];decay=22528;}
@@ -54,6 +63,10 @@ static void audio(void *unused,Uint8 *data,int len){
             if(!(remaining&15))freq+=slope;
             remaining--;
         }
+#ifdef _CAANOO_
+        out[2*i]=out[2*i+1]=clamp(sample,-128,127)*256;
+#else
         data[i]=clamp(sample+128,0,255);
+#endif
     }
 }

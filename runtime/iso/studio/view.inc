@@ -113,6 +113,7 @@ static int drawCommand(int op,int x,int y,int w,int h,int color){
     if(!inFrame || x< -8192||x>8192||y< -8192||y>8192||w< -8192||w>8192||h< -8192||h>8192)return fault("canvas bounds");
 
     switch(op){
+    case 7:case 8:case 9:blendRect(op,x,y,w,h,color);break;
     case 6: // Reserved negative cache key for the project's opaque bitmap.
         if(perspectiveView||modelPass)return fault("bitmap backdrop pass");
         if(!backdropPixels)return 0;
@@ -188,6 +189,7 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
         return groupCount++;
     }
     if(op==10){score(x);return 0;}
+    if(op==22)return musicPlay(x,z);
     if(op==6){
         dynamicLamp=(LtLamp){x,h,z,clamp(w,1,128),c>>16,(c>>8)&255,c&255,180,0,1};
         return 0;
@@ -195,9 +197,10 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
     if(!inFrame)return fault("draw outside view");
     switch(op){
     case 21:{
-        if(!scenery||!modelPass||perspectiveView||h< -720||h>720)return fault("static camera");
+        if(!scenery||!modelPass||perspectiveView||h< -720||h>720||c< -180||c>180)return fault("static camera");
         StaticCamera cam;
         scenery_camera(scenery,&cam,x,z,w,h);
+        if(c)scenery_pitch(&cam,c);
         if(!renderer_draw_scenery(renderer,scenery,&cam))return fault("static draw");
         return 0;
     }

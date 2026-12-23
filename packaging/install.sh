@@ -15,7 +15,7 @@ prefix=$(realpath -ms -- "$prefix")
 [[ ! -e $prefix && ! -L $prefix ]] || { echo "Destination already exists: $prefix" >&2; exit 1; }
 if (( $# == 0 )); then
     missing=()
-    for package in libc6-i386 libsdl1.2debian:i386 python3 libgl1:amd64 libgl1-mesa-dri:amd64 xdg-user-dirs; do
+    for package in libc6-i386 libsdl1.2debian:i386 libsndfile1:i386 python3 libgl1:amd64 libgl1-mesa-dri:amd64 xdg-user-dirs; do
         if [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) != installed ]]; then
             missing+=("$package")
         fi

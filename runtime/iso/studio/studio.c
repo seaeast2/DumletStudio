@@ -102,7 +102,15 @@ static int replayProbe(int,int,int,int,int,int);
 #undef API
 static const char *tr(const char*);
 static int runScript(void){
-    vm=dvm_vm_create(0,0);
+    // Select the heap ABI emitted by dumletc for this game's main VM.
+    FILE *program=fopen("game.vm","rb");
+    if(!program)return fault("missing game.vm");
+    static const char marker[]="!arc_v2\n";
+    char prefix[sizeof marker-1];
+    int arc=fread(prefix,1,sizeof prefix,program)==sizeof prefix &&
+            memcmp(prefix,marker,sizeof prefix)==0;
+    fclose(program);
+    vm=dvm_vm_create(arc,0);
     if(!vm)return 7;
     init_internal_ffi(vm);init_external_ffi((reg_u*)vm->mem->registers,vm->mem->mem_space);
     ffi_ptrs[63]=(ffi_ptr)tr;

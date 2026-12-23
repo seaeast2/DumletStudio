@@ -181,8 +181,16 @@ int main(int argc, char **argv) try {
         return 0;
     }
     project = fs::canonical(project);
+    // Studio 3D projects keep the Godot scene tree and add-ons at the root.
+    // Their game VM is built by the project's own Studio 3D targets.
+    if (fs::is_regular_file(project/"project.godot") && fs::is_regular_file(project/"project.json")) {
+        if (cmd != "editor")
+            throw std::runtime_error("Studio 3D project: use make run, make levels-check or make package in the project directory");
+        run({tools/"godot", "--path", project, "--editor"});
+        return 0;
+    }
     if (!fs::is_regular_file(project/"godot/project.godot") || !fs::is_regular_file(project/"bindings/api.dum"))
-        throw std::runtime_error("Run dumlet-studio init DIRECTORY first");
+        throw std::runtime_error("Expected a Studio project directory. Use init only to create a new project.");
     auto godot = project/"godot";
     setenv("DUMLET_STUDIO_HOME", home.c_str(), 1);
     setenv("DUMLET_STUDIO_PROJECT", project.c_str(), 1);

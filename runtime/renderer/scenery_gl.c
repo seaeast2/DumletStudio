@@ -68,6 +68,7 @@ void static_gl(Scenery *s,const StaticCamera *cam){
     glColor4x(65536,65536,65536,65536);
     for(unsigned i=0;i<s->count;i++){
         Surface *m=s->surfaces+i;
+        if(!m->visible)continue;
         glBindTexture(GL_TEXTURE_2D,s->images[m->map].texture);
         glBindBuffer(GL_ARRAY_BUFFER,m->vertex);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,m->index);

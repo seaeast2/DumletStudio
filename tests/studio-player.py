@@ -73,6 +73,32 @@ with TemporaryDirectory(dir=studio/'build') as tmp:
     assert 'model or height' in run('make','-s','package',fail=True)
     assert archive.read_bytes()==saved
     run('./build/beacon','--smoke')
+    # The same player must dispatch the right heap ABI for both projects.
+    assert not (project/'build/game.vm').read_bytes().startswith(b'!arc_v2\n')
+    edit(level,'model = 9','model = 1')
+    edit(project/'project.json','"version": 1','"version": 1, "arc": true')
+    edit(project/'main.dum','int main() {','''import refcnt;
+int released=0;
+class Unit {
+    ~Unit() { released++; }
+};
+class Holder<T> {
+    T item;
+};
+int main() {
+    local Holder<Unit> owner=new Holder<Unit>();
+    {
+        local Unit unit=new Unit();
+        owner.item=unit;
+    }
+    clearmem();
+    if (released!=0||refcnt(owner.item)!=1)return 1;
+    owner.item=null;
+    clearmem();
+    if (released!=1)return 1;
+''')
+    assert package()['game/beacon/game.vm'].startswith(b'!arc_v2\n')
+    run('./build/beacon','--smoke')
     assert not (root/'used').exists()
     assert not any(p.suffix in {'.c','.cpp','.h','.cc'} for p in project.rglob('*'))
     print('Beacon editor, player, ZIP, rules, placement and failed export passed without native compilation')

@@ -13,6 +13,7 @@ Scenery *scenery_read(const char *file);
 int scenery_prepare(Renderer *,Scenery *,int policy);
 int renderer_draw_scenery(Renderer *,Scenery *,const StaticCamera *);
 void scenery_camera(const Scenery *,StaticCamera *,int x,int y,int z,int yaw);
+void scenery_pitch(StaticCamera *,int half_degrees);
 StaticCost scenery_cost(const Scenery *);
 void scenery_release(Scenery *);
 void scenery_free(Scenery *);

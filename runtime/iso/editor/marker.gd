@@ -142,7 +142,10 @@ const LodView=preload("lod_view.gd")
 @export_flags("Wall","Player","Enemy","Shot","Sensor") var collision_layer: int = 0
 @export_flags("Wall","Player","Enemy","Shot","Sensor") var collision_mask: int = 31
 @export_range(0, 15) var gate: int = 0
-@export_enum("A","B","C","D") var enemy: int = 0
+@export_enum("A","B","C","D") var enemy: int = 0:
+    set(value):
+        enemy=value
+        update_shape()
 @export_range(1, 3) var wave: int = 1
 @export_range(1, 8) var count: int = 1
 @export_range(0, 30000) var hp: int = 0
@@ -256,6 +259,11 @@ func _validate_property(property: Dictionary):
     if PROPERTIES.has(key) and not kind in PROPERTIES[key]:
         property.usage &= ~PROPERTY_USAGE_EDITOR
 
+func _enter_tree():
+    # Godot can detach an inactive tab before its deferred preview runs.
+    if Engine.is_editor_hint() and not get_node_or_null("_StudioPreview"):
+        update_shape()
+
 func _ready():
     if Engine.is_editor_hint() and get_parent() and kind in [Kind.NPC,Kind.BOX]:
         var used={}
@@ -303,6 +311,19 @@ func preview_npc(view,rig_path):
     player.play(clip)
     return true
 
+func preview_mesh_id() -> int:
+    if kind==Kind.PLAYER:
+        return ProjectSettings.get_setting("dumlet/editor/player_mesh",-1)
+    if kind==Kind.BOSS:
+        return ProjectSettings.get_setting("dumlet/editor/boss_mesh",-1)
+    if kind==Kind.ENEMY:
+        var meshes=ProjectSettings.get_setting("dumlet/editor/enemy_meshes",[])
+        var per_stage=ProjectSettings.get_setting("dumlet/editor/stage_enemy_meshes",{})
+        if not per_stage.is_empty() and get_parent():
+            meshes=per_stage.get(str(get_parent().get("stage_id")),meshes)
+        if enemy>=0 and enemy<meshes.size(): return meshes[enemy]
+    return -1
+
 func rebuild():
     pending_preview=false
     if not is_inside_tree(): return
@@ -313,6 +334,8 @@ func rebuild():
     var suffix_lod=""
     var rig_path=str(ProjectSettings.get_setting("dumlet/editor/rig",""))
     var path = "res://models/m%d.res" % model
+    var preview_id=preview_mesh_id()
+    var preview_path="res://models/m%d.res"%preview_id
     if is_lamp() and lamp_error()=="":
         var light=OmniLight3D.new()
         light.omni_range=lamp_radius
@@ -330,6 +353,11 @@ func rebuild():
         view.mesh=bulb
     elif kind==Kind.EMITTER:
         preview_particles(view)
+    elif preview_id>=0 and ResourceLoader.exists(preview_path):
+        view.mesh=load(preview_path)
+        view.scale=Vector3.ONE*maxf(0.5,radius)
+        view.position.y=0.4
+        if kind==Kind.PLAYER: view.rotation.y=PI
     elif kind==Kind.PLAYER and clip_set!=4 and rig_path!="" and ResourceLoader.exists(rig_path):
         var actor=load(rig_path).instantiate()
         var model_id=ProjectSettings.get_setting("dumlet/editor/actor_models",[0,0,0])[clampi(preview_class,0,2)]

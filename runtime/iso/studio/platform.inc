@@ -73,8 +73,9 @@ static int peakKiB(void){
 static int captureOnly,requireES;
 static FrameDesc outputFrame(int perspective){
     FrameDesc frame={layers.active?RENDER_RESIDENT:gpu?RENDER_STREAM:RENDER_CPU,
-                     perspective,layers.meshPath,captureOnly};
+                     perspective,perspective?layers.meshPath:ISO_MESH_STANDARD,captureOnly};
 #ifdef _CAANOO_
+    if(preferGLES)frame.mesh_path=layers.meshPath;
     frame.capture_only=!gpu&&(captureOnly||compare);
 #endif
     return frame;
@@ -110,7 +111,13 @@ static int wantsFrame(int view){
     int first=last!=view;last=view;
     if(replay)return measureTicks||first||elapsed%512==0;
     if(maxFrames||testing||compare||smoke)return 1;
-    return dueToDraw(&cadence,SDL_GetTicks(),!first&&perspectiveView&&lightMode&&!prefs[QUALITY]);
+    int catchUp=perspectiveView&&lightMode;
+#ifdef _CAANOO_
+    // A late frame may omit one draw, never an input or simulation tick.
+    // Ortho projects with 3D backgrounds also need this on the handheld.
+    if(preferGLES)catchUp=1;
+#endif
+    return dueToDraw(&cadence,SDL_GetTicks(),!first&&catchUp&&!prefs[QUALITY]);
 }
 static int requestRenderer(int mode){
 #ifdef _CAANOO_
@@ -175,6 +182,9 @@ static int startDisplay(int force){
             rendererError?"open":"none");
     if(scenery){
         const char *path=getenv("STUDIO_STATIC");
+#ifdef _CAANOO_
+        if(!path&&preferGLES&&gpu)path="prefer";
+#endif
         int policy=path&&!strcmp(path,"prefer")?STATIC_PREFER_VBO:path&&!strcmp(path,"vbo")?STATIC_REQUIRE_VBO:STATIC_ARRAY;
         if(!scenery_prepare(renderer,scenery,policy))return 0;
         StaticCost cost=scenery_cost(scenery);
@@ -195,8 +205,17 @@ static int startDisplay(int force){
         if(SDL_NumJoysticks())pad=SDL_JoystickOpen(0);
         if(!testing){
             SDL_AudioSpec spec={0};
-            spec.freq=22050;spec.format=AUDIO_U8;spec.channels=1;spec.samples=512;spec.callback=audio;
-            if(!SDL_InitSubSystem(SDL_INIT_AUDIO)&&!SDL_OpenAudio(&spec,NULL)){soundOn=1;SDL_PauseAudio(0);}
+            spec.freq=MUSIC_RATE;spec.callback=audio;
+#ifdef _CAANOO_
+            spec.format=AUDIO_S16SYS;spec.channels=2;spec.samples=1024;
+#else
+            spec.format=AUDIO_U8;spec.channels=1;spec.samples=512;
+#endif
+            if(!SDL_InitSubSystem(SDL_INIT_AUDIO)&&!SDL_OpenAudio(&spec,NULL)){
+                soundOn=1;SDL_PauseAudio(0);
+                char driver[64];
+                if(SDL_AudioDriverName(driver,sizeof driver))fprintf(stderr,"Studio audio driver: %s\n",driver);
+            }else fprintf(stderr,"Studio audio unavailable: %s\n",SDL_GetError());
         }
     }
     layers.active=gpu&&(scenery||(!lightPreview&&!getenv("STUDIO_STREAM")));
@@ -220,11 +239,11 @@ int main(int argc,char **argv){
     if(!ok){fprintf(stderr,"Studio: invalid DST1 project or missing resources\n");return 2;}
     int force=1;
 #ifdef _CAANOO_
-    force=getenv("STUDIO_ES")!=NULL;
+    force=preferGLES||getenv("STUDIO_ES")!=NULL;
 #endif
     if(argc>1){
         const char *opt=argv[1];
-        if(!strcmp(opt,"--validate")){scenery_free(scenery);nodeClose();return 0;}
+        if(!strcmp(opt,"--validate")){scenery_free(scenery);nodeClose();return musicValidate()?0:2;}
 #ifndef _CAANOO_
         if(!strcmp(opt,"--editor-stage")&&argc==3){
             previewID=atoi(argv[2]);if(!lookupLevel(previewID))return 2;
@@ -275,7 +294,7 @@ int main(int argc,char **argv){
     scenery_free(scenery);
     if(esOpen)layerClose();
     renderer_close(renderer);
-    if(soundOn)SDL_CloseAudio();
+    if(soundOn){musicClose();SDL_CloseAudio();}
     if(pad)SDL_JoystickClose(pad);
     if(surface)SDL_FreeSurface(surface);
     for(int i=0;i<modelCount;i++)iso_free(model+i);

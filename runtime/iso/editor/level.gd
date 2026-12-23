@@ -40,7 +40,11 @@ func preview():
     runtime_view=null
     # A linked 3D level supplies its own terrain and camera.
     if get_node_or_null("Scenery") is Node3D: return
-    if stamp:
+    # Optional project renderer for a layout drawn in a different projection.
+    var preview_script=ProjectSettings.get_setting("dumlet/editor/layout_preview","")
+    if preview_script!="" and ResourceLoader.exists(preview_script):
+        base=load(preview_script).backdrop(stage_id)
+    if stamp and not base:
         var view=ViewData.new()
         base=view.read_stage(stage_id)
         if base:

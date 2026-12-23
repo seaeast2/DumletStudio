@@ -127,7 +127,7 @@ int main(void){
     renderer_close(fallback);
     setenv("EGL_PLATFORM","surfaceless",1);
     for(int mode=0;mode<=2;mode++)for(int p=0;p<2;p++)
-        for(int path=0;path<=(mode==RENDER_RESIDENT&&p?ISO_MESH_MERGED:0);path++){
+        for(int path=0;path<=(mode==RENDER_RESIDENT?ISO_MESH_MERGED:0);path++){
             Renderer *r=renderer_open(&canvas,mode!=0,mode!=0);
             assert(r&&!renderer_open(&canvas,0,0));
             assert(renderer_has_es(r)==(mode!=0));

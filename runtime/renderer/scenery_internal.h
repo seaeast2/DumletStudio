@@ -6,6 +6,8 @@
 enum { MAX_SURFACES=64, MAX_MAPS=16 };
 typedef struct {
     unsigned nv,ni,map,vertex,index;
+    float center[3],half[3];
+    int visible;
     float *coords; /* xyz block, then uv block */
     uint16_t *indices;
 } Surface;

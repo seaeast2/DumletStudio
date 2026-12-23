@@ -18,7 +18,7 @@ esac
 # Only request missing packages. In particular, never replace an existing
 # Python installation to satisfy the dependencies of SDL development headers.
 packages=(build-essential git curl ca-certificates file binutils perl gcc-multilib
-          libc6-i386 libsdl1.2debian:i386 libgl1:amd64 libgl1-mesa-dri:amd64
+          libc6-i386 libsdl1.2debian:i386 libsndfile1:i386 libgl1:amd64 libgl1-mesa-dri:amd64
           libx11-6:amd64 libxcursor1:amd64 libxinerama1:amd64 libxrandr2:amd64
           libxi6:amd64 libxkbcommon0:amd64 libfontconfig1:amd64)
 command -v python3 >/dev/null || packages+=(python3)

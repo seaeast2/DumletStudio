@@ -15,7 +15,7 @@ static void glesBegin(IsoCanvas *canvas,FrameDesc f){
     if(f.mode==RENDER_RESIDENT)iso_gl_clear();
 }
 static void glesModels(IsoCanvas *canvas,FrameDesc f){
-    iso_gl_mesh_path(f.mode==RENDER_RESIDENT&&f.perspective?f.mesh_path:ISO_MESH_STANDARD);
+    iso_gl_mesh_path(f.mode==RENDER_RESIDENT?f.mesh_path:ISO_MESH_STANDARD);
     if(f.mode==RENDER_RESIDENT)iso_gl_models(f.perspective);
     else{
         iso_gl_begin(canvas);

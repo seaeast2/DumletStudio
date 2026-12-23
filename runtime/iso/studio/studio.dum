@@ -32,11 +32,15 @@ int inputFrame();
 int beginView(int x,int z,int tick,int theme,int tint,int flags);
 int endView();
 int canvasOp(int operation,int x,int y,int w,int h,int color);
+// canvasOp 7 = alpha rectangle, 8 = additive soft disc, 9 = alpha soft disc.
+// Pass the bounding rectangle and (opacity << 16) | RGB565. Opacity is 0..255.
 int modelOp(int id,int x,int y,int z,int size,int turn);
 int uiString(string label,int x,int y,int size,int color,int align);
-// worldOp(21,x,y,z,yaw,0) draws the static scene in an orthographic model pass.
-// Positions are camera offsets in 1/256 units. Yaw is signed half-degrees.
+// worldOp(21,x,y,z,yaw,pitch) draws perspective scenery in an orthographic model pass.
+// Camera offsets use 1/256 units. Both angles use half-degrees, pitch -180..180.
 int worldOp(int operation,int x,int z,int width,int depth,int color);
+// Loop a zero-based entry in project.json music. Gain 0 fades out and pauses.
+void playMusic(int slot,int gain) { worldOp(22,slot,gain,0,0,0); }
 int configuration(int key,int value,int apply);
 int poseOp(int set,int clip,int frame,int stride,int flash,int tier);
 int probe(int a,int b,int c,int d,int e,int f);

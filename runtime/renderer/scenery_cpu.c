@@ -115,6 +115,7 @@ void static_cpu(IsoCanvas *canvas,Scenery *s,const StaticCamera *cam){
     Projected *screen=(Projected *)(eye+4096);
     for(unsigned j=0;j<s->count;j++){
         Surface *m=&s->surfaces[j];
+        if(!m->visible)continue;
         const float *mat=cam->view,*p=m->coords,*uv=p+m->nv*3;
         const uint16_t *idx=m->indices,*map=s->images[m->map].rgb;
         wrap=s->images[m->map].repeat;

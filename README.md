@@ -11,10 +11,11 @@ Godot에서 장면을 편집하고 [Dumlet](https://github.com/seaeast2/dumlet)�
 
 ## Linux 설치판
 
-Ubuntu 24.04 x86_64에서 설치 파일이 있는 폴더를 열고 일반 사용자로 **한 번만** 실행하세요.
+Ubuntu 24.04 x86_64에서 저장소 루트로 이동해 일반 사용자로 **한 번만** 실행하세요. 설치 파일은 `dist/` 안에 생성됩니다.
 
 ```bash
-bash DumletStudio-0.1.0-linux-x86_64.run
+cd ~/works/caanoo
+bash dist/DumletStudio-0.1.0-linux-x86_64.run
 ```
 
 설치 프로그램이 누락된 시스템 패키지를 준비하고 Studio를 `~/.local/opt/dumlet-studio`에 설치합니다. 시스템 패키지가 부족할 때만 인터넷 연결과 sudo 암호가 필요할 수 있습니다. 설치 파일 자체는 sudo로 실행하지 마세요.

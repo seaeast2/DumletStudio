@@ -1,6 +1,6 @@
 // DST1 occupies the existing font slot on SD, so Link can upgrade old installs.
 static char gameTitle[64],bankPath[96];
-static int startScene;
+static int startScene,preferGLES;
 static int token(const char *p){
     if(!*p || *p=='.'||strstr(p,".."))return 0;
     for(;*p;p++)if(!((*p>='a'&&*p<='z')||(*p>='A'&&*p<='Z')||
@@ -13,11 +13,13 @@ static int indexRead(FILE *f){
         char title[64],bank[48],save[48],prefs[48];
     } meta;
     if(fread(&meta,1,224,f)!=224||memcmp(meta.magic,"DST1",4)||meta.models>ISO_MODEL_LIMIT||meta.models==0||
-       meta.required>256||meta.flags>15||meta.letters>384||meta.phrases>512||
+       meta.required>256||(meta.flags&~0x1ff)||((meta.flags>>4)&15)>MUSIC_LIMIT||meta.letters>384||meta.phrases>512||
        meta.title[63]||meta.bank[47]||meta.save[47]||meta.prefs[47]||
        !token(meta.bank)||!token(meta.save)||!token(meta.prefs))return 0;
     fontCount=meta.letters;messageCount=meta.phrases;modelCount=meta.models;
     startScene=meta.start;
+    trackCount=(meta.flags>>4)&15;
+    preferGLES=(meta.flags&0x100)!=0;
     strcpy(gameTitle,meta.title);
     snprintf(bankPath,sizeof bankPath,"assets/%s",meta.bank);
     const char *parent="";

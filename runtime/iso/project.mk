@@ -32,9 +32,9 @@ build/$(GAME).gpe: $(PLAYERS)/studio.gpe Makefile
 else
 build/$(GAME): $(PLAYER_DEPS)
 	mkdir -p build
-	gcc -m32 $(PLAYER_FLAGS) -I$(STUDIO)/build/pc32/include/SDL -I/usr/include/SDL $(PLAYER_SRC) $(PC_NODES) -l:libSDL-1.2.so.0 -lGLESv1_CM -lEGL -lm -o $@
+	gcc -m32 $(PLAYER_FLAGS) -I$(STUDIO)/build/pc32/include/SDL -I/usr/include/SDL $(PLAYER_SRC) $(PC_NODES) $(PC_AUDIO) -l:libSDL-1.2.so.0 -lGLESv1_CM -lEGL -lm -o $@
 arm:
-	bash -ec 'source "$(STUDIO)/env.sh"; "$$CC" --sysroot="$$SYSROOT" -fsigned-char -mcpu=arm926ej-s -msoft-float -D_CAANOO_ $(PLAYER_FLAGS) -I"$$SYSROOT/usr/include/SDL" $(PLAYER_SRC) $(ARM_NODES) $(if $(strip $(NODES)),-lrt) -L"$$SYSROOT/usr/lib" -Wl,-rpath-link,"$$SYSROOT/usr/lib:$$SYSROOT/lib:$$GPH_SDK/lib/target" -lSDL -lopengles_lite -lglport -lstdc++ -lm -s -o build/$(GAME).gpe'
+	bash -ec 'source "$(STUDIO)/env.sh"; "$$CC" --sysroot="$$SYSROOT" -fsigned-char -mcpu=arm926ej-s -msoft-float -D_CAANOO_ $(PLAYER_FLAGS) -I"$$SYSROOT/usr/include/SDL" $(PLAYER_SRC) $(ARM_NODES) $(ARM_AUDIO) $(if $(strip $(NODES)),-lrt) -L"$$SYSROOT/usr/lib" -Wl,-rpath-link,"$$SYSROOT/usr/lib:$$SYSROOT/lib:$$GPH_SDK/lib/target" -lSDL -lopengles_lite -lglport -lstdc++ -lm -s -o build/$(GAME).gpe'
 	bash $(STUDIO)/verify.sh build/$(GAME).gpe > build/arm.txt
 
 endif
