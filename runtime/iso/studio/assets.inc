@@ -13,7 +13,7 @@ static int indexRead(FILE *f){
         char title[64],bank[48],save[48],prefs[48];
     } meta;
     if(fread(&meta,1,224,f)!=224||memcmp(meta.magic,"DST1",4)||meta.models>ISO_MODEL_LIMIT||meta.models==0||
-       meta.required>256||(meta.flags&~0x1ff)||((meta.flags>>4)&15)>MUSIC_LIMIT||meta.letters>384||meta.phrases>512||
+       meta.required>256||(meta.flags&~0x7ff)||((meta.flags>>4)&15)>MUSIC_LIMIT||meta.letters>384||meta.phrases>512||
        meta.title[63]||meta.bank[47]||meta.save[47]||meta.prefs[47]||
        !token(meta.bank)||!token(meta.save)||!token(meta.prefs))return 0;
     fontCount=meta.letters;messageCount=meta.phrases;modelCount=meta.models;
@@ -43,6 +43,20 @@ static int indexRead(FILE *f){
     if(meta.flags&4){
         backdropPixels=malloc(sizeof image.rgb);
         if(!backdropPixels||fread(backdropPixels,1,sizeof image.rgb,f)!=sizeof image.rgb)return 0;
+    }
+    if(meta.flags&0x200){
+        panelCount=fgetc(f);
+        if(panelCount<1||panelCount>16)return 0;
+        size_t count=panelCount*PANEL_PIXELS;
+        panelPixels=malloc(count*sizeof(uint16_t));
+        if(!panelPixels||fread(panelPixels,sizeof(uint16_t),count,f)!=count)return 0;
+    }
+    if(meta.flags&0x400){
+#ifdef _CAANOO_
+        if(!readPackedMusic(f))return 0;
+#else
+        return 0;
+#endif
     }
     if(fgetc(f)!=EOF||ferror(f))return 0;
     if(!loadLevels("levels.bin",meta.required,modelCount)||!lookupLevel(startScene)||!nodeLoad("nodes.bin"))return 0;

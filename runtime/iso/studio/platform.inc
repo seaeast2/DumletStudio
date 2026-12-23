@@ -158,6 +158,7 @@ static int frameInput(void){
     }
     frameStart=millis();
     int key=controls();
+    iso_rumble_poll(key<0 || (key&MENU));
     inputMs=millis()-frameStart;
     return key;
 }
@@ -282,7 +283,9 @@ int main(int argc,char **argv){
     }
     frameStart=millis();
     int rc=runScript();
+    iso_rumble_close();
     free(backdropPixels);
+    free(panelPixels);
     if(replay){
         if(recorded!=-1||fgetc(replay)!=EOF)rc=1;
         if(!rc)printf("matched ticks=%d fields=18 frames=%d\n",elapsed,frames);
@@ -295,6 +298,9 @@ int main(int argc,char **argv){
     if(esOpen)layerClose();
     renderer_close(renderer);
     if(soundOn){musicClose();SDL_CloseAudio();}
+#ifdef _CAANOO_
+    for(int i=0;i<trackCount;i++)free(packedMusic[i].bytes);
+#endif
     if(pad)SDL_JoystickClose(pad);
     if(surface)SDL_FreeSurface(surface);
     for(int i=0;i<modelCount;i++)iso_free(model+i);

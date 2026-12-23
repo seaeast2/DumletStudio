@@ -74,12 +74,34 @@ class Channel:
 
 def payload(path):
     with zipfile.ZipFile(path) as z:
-        names = ["game/wick/"+f for f in FILES]
-        if sorted(z.namelist())!=sorted(names):
-            raise ValueError("Unexpected game files. Rebuild wick-tide.zip.")
+        # Accept both the original Wick layout and the portable Link package.
+        prefix="" if "app.gpe" in z.namelist() else "game/wick/"
+        names = [prefix+f for f in FILES]
+        if not prefix:names[0]="app.gpe"
+        count=len(z.namelist())-len(names)
+        tracks=[f"{prefix}assets/track{i}.ogg" for i in range(count)] if 0<count<=8 else []
+        if sorted(z.namelist())!=sorted(names+tracks):
+            raise ValueError("Unexpected game files. Use the Wick Tide link.zip package.")
         if any(not 0 < i.file_size <= 8*1024*1024 for i in z.infolist()) or sum(i.file_size for i in z.infolist())>16*1024*1024:
             raise ValueError("Package size outside Link limits")
         parts = [z.read(n) for n in names]
+        # Installed DLK1 receivers expect eleven slots. Bundle the Ogg streams
+        # in the resource index in transit, keeping the original save location.
+        if tracks:
+            slot=FILES.index("assets/glyphs.bin")
+            index=bytearray(parts[slot])
+            if index[:4]!=b"DST1" or len(index)<224 or index[10]>>4!=count:
+                raise ValueError("Music slots disagree with the resource index")
+            index[11]|=4
+            for name in tracks:
+                data=z.read(name)
+                if not data.startswith(b"OggS"):
+                    raise ValueError("Invalid Ogg track")
+                index.extend(struct.pack("<I",len(data)))
+                index.extend(data)
+            if len(index)>8*1024*1024:
+                raise ValueError("Combined music index exceeds Link limits")
+            parts[slot]=bytes(index)
     if parts[0][:6]!=b"\x7fELF\x01\x01" or parts[0][18:20]!=b"\x28\0":
         raise ValueError("Expected Caanoo ARM32 ELF")
     return parts

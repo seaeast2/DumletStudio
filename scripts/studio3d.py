@@ -54,7 +54,7 @@ def godot(script,*args):
     cmd = 'source scripts/godot-env.sh; exec "$bin" --headless --path "$1" --script "$2" -- "${@:3}"'
     subprocess.run(['bash','-ec',cmd,'export',HERE,ISO/script,*map(str,args)],cwd=STUDIO,check=True,timeout=120)
 
-def asset_index(m, backdrop=b""):
+def asset_index(m, backdrop=b"", panels=b""):
     def optional(path,default):
         return Path(path).read_bytes() if Path(path).exists() else default
     labels = json.loads(optional('assets/localization.json',b'{}'))
@@ -71,6 +71,7 @@ def asset_index(m, backdrop=b""):
     flags=bool(m.get('layout'))+2*bool(m.get('rig'))+4*bool(backdrop)+8*bool(m.get("scenery"))
     flags |= len(m.get('music',[])) << 4
     if m.get('caanoo_gles') is True: flags |= 0x100
+    if panels: flags |= 0x200
     header=struct.pack('<4s6H64s48s48s48s',b'DST1',m['models'],m['required'],m['start'],flags,
                        len(extended)//26,len(labels),title,*names)
     out=bytearray(header+bitmap+extended+score)
@@ -79,6 +80,9 @@ def asset_index(m, backdrop=b""):
         if b'\0' in key+text: raise ValueError('invalid translation')
         out.extend(bytes([len(key),len(text)])+key+text)
     out.extend(backdrop)
+    if panels:
+        out.append(len(panels)//(320*107*2))
+        out.extend(panels)
     return out
 
 def bake_viewports(root, pc, files):
@@ -116,6 +120,42 @@ def bake_viewports(root, pc, files):
         if old.stem.isdecimal() and int(old.stem) not in scenes: old.unlink()
     update(stamp,key)
     print('DVP1 editor stages',len(scenes))
+
+def release_zip(dest, entries):
+    # Fixed timestamps make an unchanged release reproducible.
+    with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
+        path=Path(tmp)/dest.name
+        with ZipFile(path,'w') as z:
+            for filename,data in entries.items():
+                info=ZipInfo(filename)
+                info.external_attr=(0o100755 if filename.endswith('.gpe') else 0o100644)<<16
+                z.writestr(info,data,compress_type=ZIP_DEFLATED)
+        with ZipFile(path) as z:
+            if z.testzip(): raise ValueError('archive check failed')
+        data=path.read_bytes()
+        update(dest,data)
+        update(Path(str(dest)+'.sha256'),(hashlib.sha256(data).hexdigest()+'  '+dest.name+'\n').encode())
+        print(dest,len(data),'bytes')
+
+def menu_archives(dest,name,menu,files):
+    if dest.name=='link.zip': raise ValueError('link.zip is reserved for Dumlet Link')
+    prefix='GAME/'+name+'/'
+    sd={prefix+f:data for f,data in files.items()}
+    ini=source(menu+'/'+name+'.ini').read_text().replace('\n','\r\n')
+    sd['GAME/'+name+'.ini']=ini.encode()
+    for f in ('Play.gpe','icon.png','title.png'):
+        sd[prefix+f]=source(menu+'/'+f).read_bytes()
+    for f,w,h in [('icon.png',26,26),('title.png',305,57)]:
+        png=sd[prefix+f]
+        if png[:8]!=b'\x89PNG\r\n\x1a\n' or png[16:24]!=struct.pack('>II',w,h):
+            raise ValueError(f'Expected {w}x{h} PNG for {f}')
+    sdk=STUDIO/'build/sdk/GPH_SDK/tools/gcc-4.2.4-glibc-2.7-eabi/arm-gph-linux-gnueabi/sys-root'
+    for lib in ('libglport.so.0','libopengles_lite.so'):
+        sd[prefix+'lib/'+lib]=(Path(os.getenv('SYSROOT') or sdk)/'usr/lib'/lib).read_bytes()
+    link={'app.gpe':files[name+'.gpe']}
+    link.update((f,data) for f,data in files.items() if f!=name+'.gpe')
+    release_zip(dest.with_name('link.zip'),link)
+    release_zip(dest,sd)
 
 def build(package):
     m=json.loads(source('project.json').read_text())
@@ -157,7 +197,17 @@ def build(package):
             export('scene.gd','backdrop',res(source(m['backdrop'])),res(pixels))
             backdrop=pixels.read_bytes()
             if len(backdrop)!=320*240*2: raise ValueError('invalid backdrop')
-        (root/'assets/glyphs.bin').write_bytes(asset_index(m,backdrop))
+        sheets=m.get('panel_sheets',[])
+        if not isinstance(sheets,list) or len(sheets)>4:
+            raise ValueError('expected up to four panel sheets')
+        panels=bytearray()
+        for sheet in sheets:
+            pixels=root/'panels.rgb565'
+            export('scene.gd','panels',res(source(sheet)),res(pixels))
+            data=pixels.read_bytes()
+            if len(data)!=4*320*107*2: raise ValueError('invalid panel sheet')
+            panels.extend(data)
+        (root/'assets/glyphs.bin').write_bytes(asset_index(m,backdrop,panels))
         for n in m.get('licenses',[]): shutil.copyfile(source(token(n)),root/n)
         # The temporary directory is the entire candidate SD payload.
         arc = ['-r','-I',STUDIO/'vendor/dumlet/stdlib/core'] if m.get('arc') is True else []
@@ -188,14 +238,11 @@ def build(package):
             files.append(name+'.gpe')
             (HERE/'dist').mkdir(exist_ok=True)
             dest=HERE/'dist'/(token(m.get('archive',name))+'.zip')
-            with ZipFile(root/'package.zip','w',compression=ZIP_DEFLATED) as z:
-                for filename in files:
-                    z.writestr(ZipInfo('game/'+name+'/'+filename),(root/filename).read_bytes(),compress_type=ZIP_DEFLATED)
-            with ZipFile(root/'package.zip') as z:
-                if z.testzip(): raise ValueError('archive check failed')
-            update(dest,(root/'package.zip').read_bytes())
-            update(Path(str(dest)+'.sha256'),(hashlib.sha256(dest.read_bytes()).hexdigest()+'  '+dest.name+'\n').encode())
-            print(dest,dest.stat().st_size,'bytes')
+            entries={f:(root/f).read_bytes() for f in files}
+            if m.get('caanoo_menu'):
+                menu_archives(dest,name,token(m['caanoo_menu']),entries)
+            else:
+                release_zip(dest,{'game/'+name+'/'+f:data for f,data in entries.items()})
         for f in files+[name]:
             update(BUILD/f,(root/f).read_bytes(),f in (name,name+'.gpe'))
         for f in ['layout.bin','rig.bin','scenery.bin',*[f'assets/track{i}.ogg' for i in range(8)]]:

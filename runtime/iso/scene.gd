@@ -5,6 +5,8 @@ func _initialize():
     var args := OS.get_cmdline_user_args()
     if args.size() == 2 and args[0] == "meshes":
         quit(0 if meshes(args[1]) else 1)
+    elif args.size() == 3 and args[0] == "panels":
+        quit(0 if panels(args[1],args[2]) else 1)
     elif args.size() == 3 and args[0] == "backdrop":
         quit(0 if backdrop(args[1],args[2]) else 1)
     elif args.size() == 3 and args[0] == "export":
@@ -98,9 +100,28 @@ func backdrop(path: String, output: String) -> bool:
     bitmap = bitmap.get_region(Rect2((w-unit*4)/2, (h-unit*3)/2, unit*4, unit*3))
     bitmap.convert(Image.FORMAT_RGB8)
     bitmap.resize(320,240,Image.INTERPOLATE_LANCZOS)
-    var rgb := bitmap.get_data()
     var file := FileAccess.open(output,FileAccess.WRITE)
     if not file: return false
+    return write_rgb565(bitmap,file)
+
+# Four equal panoramic strips per sheet. Trim the seams before resampling.
+func panels(path: String, output: String) -> bool:
+    var sheet := Image.load_from_file(path)
+    if not sheet or sheet.is_empty() or sheet.get_height()%4 != 0: return false
+    var h := sheet.get_height()/4
+    if h < 107: return false
+    var file := FileAccess.open(output,FileAccess.WRITE)
+    if not file: return false
+    sheet.convert(Image.FORMAT_RGB8)
+    var trim := h/100
+    for row in range(4):
+        var panel := sheet.get_region(Rect2i(0,row*h+trim,sheet.get_width(),h-2*trim))
+        panel.resize(320,107,Image.INTERPOLATE_LANCZOS)
+        if not write_rgb565(panel,file): return false
+    return true
+
+func write_rgb565(bitmap: Image, file: FileAccess) -> bool:
+    var rgb := bitmap.get_data()
     for i in range(0,rgb.size(),3):
         file.store_16(((rgb[i] >> 3) << 11) | ((rgb[i+1] >> 2) << 5) | (rgb[i+2] >> 3))
     return file.get_error() == OK

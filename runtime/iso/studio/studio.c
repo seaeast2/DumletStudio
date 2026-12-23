@@ -7,6 +7,7 @@
 #include <string.h>
 #include <sys/resource.h>
 #include <SDL.h>
+#include "../rumble.h"
 #include "dvm.h"
 #include "dvm_ffi.h"
 #include "dvm_string.h"

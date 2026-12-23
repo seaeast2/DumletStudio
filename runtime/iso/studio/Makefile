@@ -9,7 +9,7 @@ RENDERER := ../../renderer
 SOURCES := studio.c ../player.c ../rig.c $(addprefix $(RENDERER)/,renderer.c software.c gles11.c scenery.c scenery_cpu.c scenery_gl.c)
 include ../project.mk
 PC_AUDIO = -l:libsndfile.so.1
-ARM_AUDIO = "$$SYSROOT/usr/lib/libvorbisidec.a"
+ARM_AUDIO = "$$SYSROOT/usr/lib/libvorbisidec.a" -ldl
 PLAYER_FLAGS += -I$(VM)/dvm -DSTUDIO_SHARED -DDVM_LARGE_BLOCK_SIZE=256 -DDVM_FAST_MOV
 arm build/studio-metrics.gpe build/studio-proof.gpe: private PLAYER_FLAGS += -O3 -fomit-frame-pointer
 ENGINE_HEADERS := Makefile $(wildcard *.inc ../*.h $(RENDERER)/*.h)

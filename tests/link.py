@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as d:
     shutil.copy(root/"build/link/DumletLink.gpe",app)
     for name in ('tide.sav','tide.sav.bak','wick.cfg'):
         (game/name).write_bytes(b'preserve')
-    package=Path(os.getenv("WICK_ZIP",root.parent/"caanoo-projects/caanoo-diablo/dist/wick-tide.zip"))
+    package=Path(os.getenv("WICK_ZIP",root.parent/"caanoo-projects/wick-tide/dist/link.zip"))
     parts=link.payload(package) if package.exists() else [secrets.token_bytes(17000+i) for i in range(len(link.FILES))]
     archive=Path(d)/"probe.zip"
     for name in ("assets/a","../wick.gpe","/absolute","file.","app.GPE","bad\\path"):

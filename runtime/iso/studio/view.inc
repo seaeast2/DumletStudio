@@ -11,6 +11,9 @@ static void drawMesh(MeshDraw draw){
     if(!renderer_draw_mesh(renderer,&draw))fault("mesh submission");
 }
 static uint16_t *backdropPixels;
+enum { PANEL_PIXELS=320*107 };
+static uint16_t *panelPixels;
+static int panelCount;
 static IsoMesh model[MODEL_COUNT];
 typedef struct {int16_t id,x,y,z,size,turn;} Placement;
 static Placement layout[64];
@@ -113,6 +116,11 @@ static int drawCommand(int op,int x,int y,int w,int h,int color){
     if(!inFrame || x< -8192||x>8192||y< -8192||y>8192||w< -8192||w>8192||h< -8192||h>8192)return fault("canvas bounds");
 
     switch(op){
+    case 10:
+        if(perspectiveView||modelPass)return fault("bitmap panel pass");
+        if(x<0||x>=panelCount)return 0;
+        memcpy(image.rgb,panelPixels+x*PANEL_PIXELS,PANEL_PIXELS*sizeof(uint16_t));
+        return 1;
     case 7:case 8:case 9:blendRect(op,x,y,w,h,color);break;
     case 6: // Reserved negative cache key for the project's opaque bitmap.
         if(perspectiveView||modelPass)return fault("bitmap backdrop pass");
@@ -159,6 +167,7 @@ static void markerPass(void){
     }
 }
 static int worldCommand(int op,int x,int z,int w,int h,int c){
+    if(op==23)return testing?0:iso_rumble(x);
     // Tags are project-defined. Keep stepShots() compatible with untagged games.
     if(op==18){
         if((unsigned)x>=48||!shot[x].ttl||z<1||z>30)return fault("projectile style");

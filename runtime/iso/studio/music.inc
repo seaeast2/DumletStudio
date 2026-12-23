@@ -9,6 +9,45 @@ static SDL_sem *wakeDecoder;
 
 #ifdef _CAANOO_
 #include <tremor/ivorbisfile.h>
+// DLK1 embeds compressed tracks at the end of the resource index.
+typedef struct { unsigned char *bytes; uint32_t size,pos; } PackedTrack;
+static PackedTrack packedMusic[MUSIC_LIMIT];
+// The SDK's fmemopen cannot reliably seek to the last Ogg page. Tremor
+// needs a seekable source to determine the full PCM length before playback.
+static size_t packedRead(void *dst,size_t size,size_t items,void *src){
+    PackedTrack *t=src;
+    if(!size)return 0;
+    size_t available=(t->size-t->pos)/size;
+    if(items>available)items=available;
+    memcpy(dst,t->bytes+t->pos,items*size);
+    t->pos+=items*size;
+    return items;
+}
+static int packedSeek(void *src,ogg_int64_t offset,int whence){
+    PackedTrack *t=src;
+    ogg_int64_t base=0;
+    if(whence==SEEK_CUR)base=t->pos;
+    else if(whence==SEEK_END)base=t->size;
+    else if(whence!=SEEK_SET)return -1;
+    if(offset< -base||offset>t->size-base)return -1;
+    t->pos=base+offset;
+    return 0;
+}
+static long packedTell(void *src){return ((PackedTrack *)src)->pos;}
+static int packedClose(void *src){(void)src;return 0;}
+static int readPackedMusic(FILE *f){
+    unsigned remaining=MUSIC_CACHE;
+    for(int i=0;i<trackCount;i++){
+        uint32_t n;
+        if(fread(&n,4,1,f)!=1 || n<4 || n>remaining)return 0;
+        remaining-=n;
+        unsigned char *p=malloc(n);
+        if(!p||fread(p,1,n,f)!=n||memcmp(p,"OggS",4)){free(p);return 0;}
+        packedMusic[i].bytes=p;
+        packedMusic[i].size=n;
+    }
+    return trackCount>0;
+}
 // Retain the SDK decoder's redistribution notice in standalone ARM players.
 static const char tremorNotice[] __attribute__((used)) =
 "Tremor (libvorbisidec)\n"
@@ -41,10 +80,16 @@ static const char tremorNotice[] __attribute__((used)) =
 "(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\n"
 "OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n";
 typedef OggVorbis_File MusicFile;
-static int musicOpen(MusicFile *file,const char *path){
-    FILE *f=fopen(path,"rb");
-    if(!f)return 0;
-    if(ov_open(f,file,NULL,0)<0){fclose(f);return 0;}
+static int musicOpen(MusicFile *file,const char *path,int slot){
+    if(packedMusic[slot].bytes){
+        ov_callbacks cb={packedRead,packedSeek,packedClose,packedTell};
+        packedMusic[slot].pos=0;
+        if(ov_open_callbacks(packedMusic+slot,file,NULL,0,cb)<0)return 0;
+    }else{
+        FILE *f=fopen(path,"rb");
+        if(!f)return 0;
+        if(ov_open(f,file,NULL,0)<0){fclose(f);return 0;}
+    }
     vorbis_info *info=ov_info(file,0);
     int64_t frames=ov_pcm_total(file,-1);
     if(ov_streams(file)==1&&info&&info->channels==1&&info->rate==MUSIC_RATE&&
@@ -63,7 +108,8 @@ typedef struct {int64_t frames;int samplerate,channels,format,sections,seekable;
 extern MusicFile sf_open(const char *,int,MusicInfo *);
 extern int64_t sf_readf_short(MusicFile,short *,int64_t);
 extern int sf_close(MusicFile);
-static int musicOpen(MusicFile *file,const char *path){
+static int musicOpen(MusicFile *file,const char *path,int slot){
+    (void)slot;
     enum { READ_ONLY=0x10, OGG_VORBIS=0x200060 };
     MusicInfo info={0};
     *file=sf_open(path,READ_ONLY,&info);
@@ -81,7 +127,7 @@ static int musicRead(MusicFile *file,int16_t *pcm,int count){
 static int openTrack(MusicFile *file,int slot){
     char path[48];
     snprintf(path,sizeof path,"assets/track%d.ogg",slot);
-    int length=musicOpen(file,path);
+    int length=musicOpen(file,path,slot);
     if(!length)fprintf(stderr,"Studio: expected 22050 Hz mono Ogg Vorbis in %s\n",path);
     return length;
 }

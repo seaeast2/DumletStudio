@@ -67,8 +67,10 @@ def main():
     out = ROOT / 'build/render-qa' / (args.mode + '.zip')
     out.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(args.project / 'dist/wick-tide.zip') as src:
-        data = {f[len('game/wick/'):]: src.read(f) for f in src.namelist()
-                if f.startswith('game/wick/') and not f.endswith(('/', '.gpe', '.sav', '.bak'))}
+        prefix='GAME/wick/' if 'GAME/wick.ini' in src.namelist() else 'game/wick/'
+        data = {f[len(prefix):]: src.read(f) for f in src.namelist()
+                if f.startswith(prefix) and not f.startswith(prefix+'lib/')
+                and not f.endswith(('/', '.gpe', '.sav', '.bak', '.png'))}
     with TemporaryDirectory() as directory:
         tmp = Path(directory)
         if args.mode != 'metrics':
