@@ -42,6 +42,7 @@ static void compile(const fs::path &compiler, const fs::path &project, const fs:
                     const fs::path &out, bool embedded) {
     Args args{"timeout", "10", compiler, "--verify-ir"};
     if (embedded) args.insert(args.end(), {"-d", "--depfile", out.string() + ".deps"});
+    else args.insert(args.end(), {"--opt=2", "--regalloc=linear"});
     args.insert(args.end(), {"-I", source.parent_path(), "-o", out,
                 project/"bindings/api.dum", source, project/"bindings/main.dum"});
     run(args);
@@ -78,7 +79,7 @@ static void build(const fs::path &project, const fs::path &tools, const string &
                 throw std::runtime_error("Expected a single root script in " + manifest.string());
             compile(tools/"dumletc", project, project/"godot"/src.substr(6), dir/"game.vm", false);
         } else {
-            run({"timeout", "10", tools/"dumletc", "--verify-ir", "-o", dir/"game.vm",
+            run({"timeout", "10", tools/"dumletc", "--verify-ir", "--opt=2", "--regalloc=linear", "-o", dir/"game.vm",
                  project/"samples"/(id + ".dum")});
         }
         if (!preview.empty()) {

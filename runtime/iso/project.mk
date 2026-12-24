@@ -9,7 +9,7 @@ PLAYER_FLAGS := $(DVM_FLAGS) -I$(STUDIO)/runtime/iso -O2 -fwrapv
 pc: build/$(GAME) build/game.vm
 build/game.vm: $(SCRIPT) $(VM)/out/dumletc
 	mkdir -p build
-	$(VM)/out/dumletc --verify-ir -o $@ $<
+	$(VM)/out/dumletc --verify-ir --opt=2 --regalloc=linear -o $@ $<
 $(VM)/out/dumletc:
 	$(MAKE) -C $(VM) out/dumletc
 run: pc

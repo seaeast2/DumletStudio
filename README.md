@@ -189,7 +189,7 @@ Linux x86_64에서 `make godot-extension`은 godot-cpp의 `godot-4.4.1-stable` �
 
 1. `res://movers.tscn`을 열고 F6으로 두 화살표가 움직이는지 확인합니다.
 2. 새 Node2D를 추가하고 스크립트 연결 창에서 Dumlet을 선택한 뒤 외부 파일을 만듭니다. 기존 파일은 Inspector의 Script에 `res://scripts/mover.dum`을 지정합니다.
-3. 내장 편집기에서 저장하고 F6을 누릅니다. 노드를 처음 준비할 때 `dumletc --verify-ir`로 디스크의 소스를 컴파일합니다. 오류 위치는 출력 창에서 확인합니다.
+3. 내장 편집기에서 저장하고 F6을 누릅니다. 노드를 처음 준비할 때 `dumletc --verify-ir --opt=2 --regalloc=linear`로 디스크의 소스를 최적화 컴파일합니다. 오류 위치는 출력 창에서 확인합니다.
 
 `ready()`는 처음 한 번, `process(int delta_us)`는 갱신마다, `exit_tree()`는 정상 종료 시 호출됩니다. `node_x`와 `node_y`는 로컬 정수 픽셀 좌표입니다. `key`는 왼쪽 1, 오른쪽 2, 그 외 0입니다. [예제](godot/scripts/mover.dum)와 [공통 선언](extensions/dumlet/api.dum)을 참고하세요. 별도의 main 함수는 작성하지 않습니다.
 
