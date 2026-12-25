@@ -64,8 +64,13 @@ enum { MARGIN=24, WIDTH=2560, LENGTH=1536 };
 static void scatter(int,int,int,int,int);
 static void triggerEffect(int,int);
 enum { HIT_SPARK,ICE,FEATHER,EMBER,SALT,DUST,HEART,SPLASH,BLADE_FX,BOLT_FX,ARROW_FX,FX_COUNT };
+/* Optional game-specific native module (e.g. wick-tide/native). Default build is pure generic. */
+#ifdef STUDIO_GAME_MODULE
 #include "contacts.inc"
 #include "actors.inc"
+#else
+#include "generic.inc"
+#endif
 #include "clock.inc"
 static SDL_Joystick *pad;
 enum {LEFT=1,RIGHT=2,UP=4,DOWN=8,FIRE=16,ROLL=32,BURST=64,HEAL=128,MENU=256,BAG=512,CHART=1024,SWAP=2048};

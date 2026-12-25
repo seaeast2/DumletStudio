@@ -89,6 +89,7 @@ static int staticChanged(void){
     memcpy(cachedStatic,current,sizeof current);
     return 1;
 }
+#ifdef STUDIO_GAME_MODULE
 static void floorSpans(IsoCanvas *canvas,int dynamic){
     int split=lights.count-lights.dynamic;
     int first=dynamic?split:0,last=dynamic?lights.count:split;
@@ -108,6 +109,7 @@ static void floorSpans(IsoCanvas *canvas,int dynamic){
     }
 }
 static void lightFloor(void){floorSpans(&image,1);}
+#endif
 static const uint8_t *detailNormals;
 static const IsoMesh *lightMesh(const IsoMesh *src,int id,int x,int y,int z,int dir){
     if(!level||!lightPath||src->nf>ISO_FACE_LIMIT)return src;

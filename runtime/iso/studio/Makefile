@@ -11,8 +11,11 @@ include ../project.mk
 PC_AUDIO = -l:libsndfile.so.1
 ARM_AUDIO = "$$SYSROOT/usr/lib/libvorbisidec.a" -ldl
 PLAYER_FLAGS += -I$(VM)/dvm -DSTUDIO_SHARED -DDVM_LARGE_BLOCK_SIZE=256 -DDVM_FAST_MOV
+ifneq ($(GAME_DIR),)
+PLAYER_FLAGS += -DSTUDIO_GAME_MODULE -I$(abspath $(GAME_DIR))
+endif
 arm build/studio-metrics.gpe build/studio-proof.gpe: private PLAYER_FLAGS += -O3 -fomit-frame-pointer
-ENGINE_HEADERS := Makefile $(wildcard *.inc ../*.h $(RENDERER)/*.h)
+ENGINE_HEADERS := Makefile $(wildcard *.inc ../*.h $(RENDERER)/*.h) $(if $(GAME_DIR),$(wildcard $(GAME_DIR)/*.inc))
 build/studio: $(ENGINE_HEADERS)
 .PHONY: players
 players: build/studio arm
@@ -21,7 +24,7 @@ players: build/studio arm
 players: $(STUDIO)/build/players/lod-probe
 $(STUDIO)/build/players/lod-probe: ../lod_probe.c ../iso.c ../rig.c ../rig.h ../iso.h
 	mkdir -p $(@D)
-	gcc -O3 $(filter %.c,$^) -o $@
+	gcc -O3 $(filter %.c,$^) -lm -o $@
 
 # Separate instrumented binaries so a later release build cannot inherit profiling.
 .PHONY: metrics proof

@@ -220,6 +220,10 @@ def build(package):
         if m.get('rig'):
             export('rig_export.gd',res(source(m['rig'])),res(bank),res(root/'rig.bin'))
         export('level_export.gd','res://levels',res(root/'levels.bin'),m['required'],m['models'])
+        extra_meta=[]
+        if m.get('stage_meta') is True:
+            export('meta_export.gd','res://levels',res(root/'stage_meta.bin'))
+            extra_meta=['stage_meta.bin']
         subprocess.run([sys.executable,ISO/'nodes.py',COMPILER,root/'levels.bin',root/'nodes.bin'],check=True)
         cache=BUILD/'cache'
         cache.mkdir(exist_ok=True)
@@ -230,7 +234,7 @@ def build(package):
         shutil.copy(TOOLS/'studio',pc)
         subprocess.run([pc,'--validate'],check=True,timeout=20)
         files=['game.vm','levels.bin','nodes.bin','lod.bin','assets/'+bank.name,'assets/glyphs.bin',*tracks,
-               *[f+'.bin' for f in ('layout','rig','scenery') if m.get(f)],*m.get('licenses',[])]
+               *extra_meta,*[f+'.bin' for f in ('layout','rig','scenery') if m.get(f)],*m.get('licenses',[])]
         if m.get("editor_preview") is True:
             bake_viewports(root,pc,files)
         if package:

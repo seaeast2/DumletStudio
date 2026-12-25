@@ -103,7 +103,7 @@ static int fieldDetail(int id,int x,int y,int z,int size,int dir,int stride,int 
     int r=((b.r+abs(stride))*size+127)/128+2;
     int lo=(b.lo*size>>7)-1,hi=(b.hi*size>>7)+2;
     stats.total++;
-    if(!visible(x-camX,y+lo,z-camZ,r,hi-lo,id!=WALL))return 0;
+    if(!iso_camera_get()->active && !visible(x-camX,y+lo,z-camZ,r,hi-lo,id!=WALL))return 0;
     submit(id,x,y,z,size,dir,stride,flash && !prefs[FX],tier,marker);
     return 1;
 }

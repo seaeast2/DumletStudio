@@ -29,6 +29,7 @@ int saveSet(int index,int value);
 int saveHash(int count);
 int previewScene();
 int inputFrame();
+// beginView flags: bit 0 (1) = perspective, bit 1 (2) = solid tintRGB background (skip legacy tile ground/shadows).
 int beginView(int x,int z,int tick,int theme,int tint,int flags);
 int endView();
 int canvasOp(int operation,int x,int y,int w,int h,int color);
@@ -44,6 +45,14 @@ int worldOp(int operation,int x,int z,int width,int depth,int color);
 void playMusic(int slot,int gain) { worldOp(22,slot,gain,0,0,0); }
 // Caanoo pulse, capped at 180 ms. Zero stops the motor.
 void rumble(int ms) { worldOp(23,ms,0,0,0,0); }
+// Shared perspective camera for CPU & GLES 1.1. Angles use half-degrees (pitch negative looks down).
+void setCamera(int x,int y,int z,int yaw,int pitch) { worldOp(24,x,y,z,yaw,pitch); }
+void setCameraLens(int fovDeg,int nearZ,int farZ,int active) { worldOp(25,fovDeg,nearZ,farZ,active,0); }
+// 256-step Y-axis model rotation for modelOp().
+int fineTurn(int angle) { return 65536 | (angle & 255); }
+// Optional DST1 stage metadata exported from Camera3D and "stage_meta" nodes.
+int stageCamera(int stageId,int field) { return worldOp(26,stageId,field,0,0,0); }
+int stageItem(int stageId,int index,int field) { return worldOp(27,stageId,index,field,0,0); }
 int configuration(int key,int value,int apply);
 int poseOp(int set,int clip,int frame,int stride,int flash,int tier);
 int probe(int a,int b,int c,int d,int e,int f);

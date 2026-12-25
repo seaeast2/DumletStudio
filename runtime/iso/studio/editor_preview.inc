@@ -36,7 +36,11 @@ static int exportViewport(void){
     }
     const uint8_t *gain=level->sky.gain[16];
     for(int k=0;k<4;k++)for(int z=0;z<128;z++)for(int x=0;x<128;x++){
+#ifdef STUDIO_GAME_MODULE
         int c=tile[k][z][x];
+#else
+        int c=0;
+#endif
         previewPixel(f,lightPath?lt_color(c,gain[0],gain[1],gain[2]):c);
     }
     for(int j=0;j<96;j++)for(int i=0;i<96;i++){

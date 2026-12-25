@@ -30,18 +30,44 @@ static int poseX,poseY,poseZ,poseTurn,poseSize,poseCeiling;
 static int clipSet=-1,clipId,clipTime,stride,flash,poseSlot;
 static IsoPoint anchors[7];
 #include "audio.inc"
+#include "meta.h"
 #include "settings.inc"
 #include "light.h"
 static LtLamp dynamicLamp;
 #include "layers.inc"
 #include "canvas.inc"
+static IsoPoint project(int x,int y,int z){
+    IsoPoint p;
+    iso_project(x-camX,y,z-camZ,&p);
+    return p;
+}
+static void fieldLine(int x,int z,int xx,int zz,int c){
+    IsoPoint a=project(x,0,z),b=project(xx,0,zz);
+    if(a.z!=-32768 && b.z!=-32768)line(a.x,a.y,b.x,b.y,c);
+}
+static void fieldRing(int x,int z,int r,int c){
+    if(abs(z-camZ)>400+r || abs(x-camX)>320+r)return;
+    IsoPoint a=project(x,0,z+r);
+    for(int i=1;i<=16;i++){
+        IsoPoint b=project(x+sx[i&15]*r/13,0,z+sx[(i+4)&15]*r/13);
+        if(a.z!=-32768 && b.z!=-32768)line(a.x,a.y,b.x,b.y,c);
+        a=b;
+    }
+}
+#ifdef STUDIO_GAME_MODULE
+#define STUDIO_CORE_PROJECT 1
 #include "terrain.inc"
+#endif
 #include "panel.inc"
 #include "lighting.inc"
+#ifdef STUDIO_GAME_MODULE
 #include "ground.inc"
+#endif
 #include "visibility.inc"
 #include "pose.inc"
+#ifdef STUDIO_GAME_MODULE
 #include "shade.inc"
+#endif
 #include "effects.inc"
 
 static int layoutValue(int i,int field){
@@ -93,7 +119,8 @@ static int poseCommand(int set,int clip,int frame,int step,int hit,int slot){
 static int modelCommand(int id,int x,int y,int z,int size,int dir){
     if(!inFrame||!modelPass||!validShape(id)||size<1||size>256||x< -4096||x>4096||z< -4096||z>4096||y< -512||y>512)
         return fault("model parameters");
-    dir&=15;
+    if(!(dir&ISO_TURN_FINE))dir&=15;
+    else dir=ISO_TURN_FINE|(dir&255);
     int set=clipSet,step=stride,hit=flash;
     clipSet=-1;stride=flash=0;
     if(!perspectiveView){
@@ -199,6 +226,27 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
     }
     if(op==10){score(x);return 0;}
     if(op==22)return musicPlay(x,z);
+    if(op==24){
+        IsoCamera cam=*iso_camera_get();
+        cam.x=x;cam.y=z;cam.z=w;cam.yaw=h;cam.pitch=c;
+        if(!cam.fov_y)cam.fov_y=45;
+        if(!cam.near_z)cam.near_z=16;
+        if(!cam.far_z)cam.far_z=2048;
+        iso_camera_set(&cam);
+        return 0;
+    }
+    if(op==25){
+        IsoCamera cam=*iso_camera_get();
+        if(x>0)cam.fov_y=x;
+        if(z>0)cam.near_z=z;
+        if(w>0)cam.far_z=w;
+        cam.active=h!=0;
+        iso_camera_set(&cam);
+        return 0;
+    }
+    if(op==17)return previewSine(x);
+    if(op==26)return stageCameraValue(x,z);
+    if(op==27)return stageItemValue(x,z,w);
     if(op==6){
         dynamicLamp=(LtLamp){x,h,z,clamp(w,1,128),c>>16,(c>>8)&255,c&255,180,0,1};
         return 0;
@@ -214,7 +262,6 @@ static int worldCommand(int op,int x,int z,int w,int h,int c){
         return 0;
     }
     case 16:return previewMesh(x,z,w,h,c);
-    case 17:return previewSine(x);
     case 15:return worldPanel(x,z,w,h,c);
     case 0:if(w>0&&w<=512)fieldRing(x,z,w,c);break;
     case 1:fieldLine(x,z,w,h,c);break;
@@ -269,21 +316,28 @@ static int beginView(int x,int z,int time,int theme,int tintRGB,int flags){
     METRIC(renderMetrics=(RenderMetrics){.start=render_us()});
     inFrame=1;modelPass=0;poseSize=0;clipSet=-1;flash=stride=0;
     tick=time;camX=x;camZ=z;perspectiveView=flags&1;
+    int customBg=flags&2;
     if(!renderer_begin(renderer,outputFrame(perspectiveView)))return fault("renderer begin");
     layerStart();
     if(perspectiveView){
         if(!level)return fault("scene missing");
         backdropKey=0;
-        if(floorRGB[0]!=(tintRGB>>16)||floorRGB[1]!=((tintRGB>>8)&255)||floorRGB[2]!=(tintRGB&255))groundTheme=-1;
-        floorStyle=theme;
-        for(int j=0;j<3;j++)floorRGB[j]=(tintRGB>>(16-8*j))&255;
-        drawGround();
-        dynamicLamp.power=0;
-        if(lightPath)EACH_MARKER(i){
-            Marker *m=level->items+i;
-            if(m->kind==LV_PROP||m->kind==LV_NPC)contactShade(siteX+m->x,siteZ+m->z,clamp(m->b/3,5,25),0,m);
+        if(customBg){
+            uint16_t bg=(((tintRGB>>16)&0xf8)<<8)|(((tintRGB>>8)&0xfc)<<3)|((tintRGB&0xff)>>3);
+            for(int py=0;py<240;py++)for(int px=0;px<320;px++)image.rgb[py][px]=bg;
+            dynamicLamp.power=0;
+        }else{
+            if(floorRGB[0]!=(tintRGB>>16)||floorRGB[1]!=((tintRGB>>8)&255)||floorRGB[2]!=(tintRGB&255))groundTheme=-1;
+            floorStyle=theme;
+            for(int j=0;j<3;j++)floorRGB[j]=(tintRGB>>(16-8*j))&255;
+            drawGround();
+            dynamicLamp.power=0;
+            if(lightPath)EACH_MARKER(i){
+                Marker *m=level->items+i;
+                if(m->kind==LV_PROP||m->kind==LV_NPC)contactShade(siteX+m->x,siteZ+m->z,clamp(m->b/3,5,25),0,m);
+            }
+            missileShadows();
         }
-        missileShadows();
         if(debugPhysics){
         for(int id=0;id<PH_MAX;id++)if(physics.active[id/64]&(UINT64_C(1)<<(id&63))){
             PhBody *b=physics.body+id;

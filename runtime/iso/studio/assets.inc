@@ -60,6 +60,7 @@ static int indexRead(FILE *f){
     }
     if(fgetc(f)!=EOF||ferror(f))return 0;
     if(!loadLevels("levels.bin",meta.required,modelCount)||!lookupLevel(startScene)||!nodeLoad("nodes.bin"))return 0;
+    if(!loadStageMeta("stage_meta.bin"))return 0;
     FILE *in=fopen(bankPath,"rb");
     if(!in)return 0;
     int ok=1;

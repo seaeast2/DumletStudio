@@ -41,6 +41,9 @@ func encode(root,path):
     var markers = root.get_children()
     # Scenery is exported by scenery.gd. Do not count the linked background as a marker.
     for child in markers.duplicate():
+        if child is Camera3D or child.is_in_group("stage_meta"):
+            markers.erase(child)
+            continue
         if child.name=="Scenery" and child.scene_file_path!="":
             var manifest=JSON.parse_string(FileAccess.get_file_as_string("res://project.json"))
             if child.scene_file_path!="res://"+str(manifest.get("scenery","")) or child.transform!=Transform3D.IDENTITY:

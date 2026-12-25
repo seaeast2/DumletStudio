@@ -7,6 +7,7 @@
 #else
 #include <EGL/egl.h>
 #endif
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -54,7 +55,6 @@ static void updateHud(const uint16_t *pixels){
     }
 }
 #endif
-static const int sine[]={0,49,91,118,128,118,91,49,0,-49,-91,-118,-128,-118,-91,-49};
 
 static void release_geometry(void);
 void iso_gl_close(void){
@@ -178,6 +178,35 @@ void iso_gl_begin(IsoCanvas *canvas){
     for(int y=0;y<240;y++)for(int x=0;x<320;x++)canvas->rgb[y][x]=ISO_CLEAR_KEY;
 }
 void iso_gl_perspective(void){
+    const IsoCamera *cam=iso_camera_get();
+    if(cam && cam->active){
+        float deg=(float)3.14159265f/180.0f;
+        float yr=(float)cam->yaw*0.5f*deg;
+        float pr=(float)cam->pitch*0.5f*deg;
+        float cy=cosf(yr),sy=sinf(yr),cp=cosf(pr),sp=sinf(pr);
+        float m00=cy,    m01=0,   m02=-sy;
+        float m10=sp*sy, m11=cp,  m12=sp*cy;
+        float m20=cp*sy, m21=-sp, m22=cp*cy;
+        float ex=(float)cam->x,ey=(float)cam->y,ez=(float)cam->z;
+        float tx=-(m00*ex+m01*ey+m02*ez);
+        float ty=-(m10*ex+m11*ey+m12*ez);
+        float tz=-(m20*ex+m21*ey+m22*ez);
+        GLfixed view[]={
+            (GLfixed)(m00*F),(GLfixed)(m10*F),(GLfixed)(m20*F),0,
+            (GLfixed)(m01*F),(GLfixed)(m11*F),(GLfixed)(m21*F),0,
+            (GLfixed)(m02*F),(GLfixed)(m12*F),(GLfixed)(m22*F),0,
+            (GLfixed)(tx*F), (GLfixed)(ty*F), (GLfixed)(tz*F), F
+        };
+        float near_z=(float)cam->near_z;
+        float far_z=(float)cam->far_z;
+        float top=near_z*tanf((float)cam->fov_y*0.5f*deg);
+        float right=top*(320.0f/240.0f);
+        glMatrixMode(GL_PROJECTION);glLoadIdentity();
+        glFrustumx((GLfixed)(-right*F),(GLfixed)(right*F),(GLfixed)(-top*F),(GLfixed)(top*F),
+                   (GLfixed)(near_z*F),(GLfixed)(far_z*F));
+        glMatrixMode(GL_MODELVIEW);glLoadMatrixx(view);
+        return;
+    }
     /* Fixed eye at (0,192,256), looking at the local origin. */
     static const GLfixed view[]={F,0,0,0, 0,52429,39322,0, 0,-39322,52429,0, 0,0,-320*F,F};
     glMatrixMode(GL_PROJECTION);glLoadIdentity();
@@ -290,7 +319,9 @@ static void compactMesh(const IsoMesh *m,const IsoPoint *points,int x,int y,int 
     unsigned tx=render_us();
 #endif
     unsigned count=m->nv;
-    int sn=sine[turn&15]*size*4,cs=sine[(turn+4)&15]*size*4;
+    int s0,c0;
+    iso_turn_sc(turn,&s0,&c0);
+    int sn=s0*size*4,cs=c0*size*4;
     WorldPoint *out=worldPoints+worldCount;
     for(unsigned i=0;i<m->nv;i++){
         IsoPoint p=points[i];
@@ -344,7 +375,8 @@ static void compactMesh(const IsoMesh *m,const IsoPoint *points,int x,int y,int 
 
 static void draw_mesh(const IsoMesh *m,const IsoPoint *dynamic,int x,int y,int z,int size,int turn,int stride,int flash){
     METRIC(renderMetrics.meshes++);
-    const int s=sine[turn&15],c=sine[(turn+4)&15];
+    int s,c;
+    iso_turn_sc(turn,&s,&c);
     const GLfixed model[]={c*size*4,0,-s*size*4,0, 0,size*512,0,0,
                            s*size*4,0,c*size*4,0, x*F,y*F,z*F,F};
     if(!m->nf || m->nf>ISO_FACE_LIMIT || m->nv>ISO_VERTEX_LIMIT)return;
