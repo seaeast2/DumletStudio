@@ -27,6 +27,7 @@ void iso_gl_release(unsigned texture);
 void iso_gl_quads(unsigned texture,const IsoQuadVertex *v,unsigned count,int world,int blend);
 void iso_gl_clear(void);
 void iso_gl_models(int perspective);
+void iso_gl_set_fog(int rgb24,int on);
 int iso_gl_present(IsoCanvas *canvas);
 void iso_gl_particles(const IsoFxVertex *v,int alpha,int add);
 #endif

@@ -112,7 +112,7 @@ static void lightFloor(void){floorSpans(&image,1);}
 #endif
 static const uint8_t *detailNormals;
 static const IsoMesh *lightMesh(const IsoMesh *src,int id,int x,int y,int z,int dir){
-    if(!level||!lightPath||src->nf>ISO_FACE_LIMIT)return src;
+    if(!level||!lightPath||src->nf>ISO_FACE_LIMIT||(src->uv&&src->tex))return src;
     int r=0,g=0,b=0;
     for(int j=0;j<lights.count;j++){
         LtLamp *l=lights.lamp+lights.list[j];

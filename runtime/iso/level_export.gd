@@ -250,6 +250,17 @@ func bake_bank():
     for id in models:
         var n=bank.get_16()
         var count=bank.get_16()
+        var has_uv=false
+        var tw=0
+        var th=0
+        if n==0x5444 and count==0x314d: # "DTM1" little-endian
+            n=bank.get_16()
+            count=bank.get_16()
+            tw=bank.get_16()
+            th=bank.get_16()
+            bank.get_16() # flags
+            bank.get_16() # reserved
+            has_uv=true
         faces+=count
         if n<1 or n>4096 or count<1 or count>8192 or faces>49152 or bank.get_position()+n*6+count*8>bank.get_length(): return invalid("invalid lighting geometry")
         var vertices=PackedVector3Array()
@@ -265,6 +276,10 @@ func bake_bank():
             if maxi(a,maxi(b,c))>=n: return invalid("lighting face index")
             var normal=(vertices[b]-vertices[a]).cross(vertices[c]-vertices[a]).normalized().round()
             data.put_8(13+int(normal.x+normal.y*3+normal.z*9))
+        if has_uv:
+            var skip=count*12+tw*th*2
+            if bank.get_position()+skip>bank.get_length(): return invalid("invalid lighting texture")
+            bank.seek(bank.get_position()+skip)
     return true
 
 var actors=[]

@@ -11,6 +11,8 @@ static void drawMesh(MeshDraw draw){
     if(!renderer_draw_mesh(renderer,&draw))fault("mesh submission");
 }
 static uint16_t *backdropPixels;
+static uint16_t *extraBackdropPixels;
+static int extraBackdropCount;
 enum { PANEL_PIXELS=320*107 };
 static uint16_t *panelPixels;
 static int panelCount;
@@ -143,6 +145,12 @@ static int drawCommand(int op,int x,int y,int w,int h,int color){
     if(!inFrame || x< -8192||x>8192||y< -8192||y>8192||w< -8192||w>8192||h< -8192||h>8192)return fault("canvas bounds");
 
     switch(op){
+    case 11: // Full 320x240 RGB565 extra backdrop (e.g. 2D quarter-view base map!)
+        if(perspectiveView||modelPass)return fault("bitmap backdrop pass");
+        if(x<0||x>=extraBackdropCount||!extraBackdropPixels)return 0;
+        if(!cachedBackdrop(-10-x))memcpy(image.rgb,extraBackdropPixels+(size_t)x*320*240,sizeof image.rgb);
+        showBackdrop(-10-x);
+        return 1;
     case 10:
         if(perspectiveView||modelPass)return fault("bitmap panel pass");
         if(x<0||x>=panelCount)return 0;
@@ -323,10 +331,20 @@ static int beginView(int x,int z,int time,int theme,int tintRGB,int flags){
         if(!level)return fault("scene missing");
         backdropKey=0;
         if(customBg){
+            static int lastBgRGB=-1;
             uint16_t bg=(((tintRGB>>16)&0xf8)<<8)|(((tintRGB>>8)&0xfc)<<3)|((tintRGB&0xff)>>3);
-            for(int py=0;py<240;py++)for(int px=0;px<320;px++)image.rgb[py][px]=bg;
+            if(!layers.active || lastBgRGB!=tintRGB){
+                for(int py=0;py<240;py++)for(int px=0;px<320;px++)image.rgb[py][px]=bg;
+                if(layers.active)layers.skyKey=0;
+                lastBgRGB=tintRGB;
+            }
+            if(layers.active){
+                showBackdrop(-2);
+                iso_gl_set_fog(tintRGB,1);
+            }
             dynamicLamp.power=0;
         }else{
+            if(layers.active)iso_gl_set_fog(0,0);
             if(floorRGB[0]!=(tintRGB>>16)||floorRGB[1]!=((tintRGB>>8)&255)||floorRGB[2]!=(tintRGB&255))groundTheme=-1;
             floorStyle=theme;
             for(int j=0;j<3;j++)floorRGB[j]=(tintRGB>>(16-8*j))&255;
@@ -353,6 +371,7 @@ static int beginView(int x,int z,int time,int theme,int tintRGB,int flags){
     }
 
     }else{
+        if(layers.active)iso_gl_set_fog(0,0);
         memset(image.rgb,0,sizeof image.rgb);
         layers.scene=layers.active;
     }

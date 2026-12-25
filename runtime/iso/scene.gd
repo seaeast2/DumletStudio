@@ -25,26 +25,67 @@ func meshes(bank: String) -> bool:
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://models"))
     var idx := 0
     while f.get_position() < f.get_length():
-        var nv := f.get_16()
-        var nf := f.get_16()
+        var w0 := f.get_16()
+        var w1 := f.get_16()
+        var has_uv := false
+        var nv := w0
+        var nf := w1
+        var tw := 0
+        var th := 0
+        var tflags := 0
+        if w0 == 0x5444 and w1 == 0x314d: # "DTM1" little-endian
+            nv = f.get_16()
+            nf = f.get_16()
+            tw = f.get_16()
+            th = f.get_16()
+            tflags = f.get_16()
+            var _res := f.get_16()
+            has_uv = true
         if nv < 1 or nv > 4096 or nf < 1 or nf > 8192 or f.get_length()-f.get_position() < 6*nv+8*nf:
             return false
         var points := PackedVector3Array()
         for i in nv:
             points.append(Vector3(signed16(f),signed16(f),signed16(f))/128.0)
+        var faces := []
+        for i in nf:
+            faces.append([f.get_16(),f.get_16(),f.get_16(),f.get_16()])
+        var uvs := PackedVector2Array()
+        if has_uv:
+            if f.get_length()-f.get_position() < 12*nf: return false
+            for i in nf*3:
+                var uu := float(f.get_16())/65535.0
+                var vv := float(f.get_16())/65535.0
+                uvs.append(Vector2(uu,vv))
+        var tex: ImageTexture = null
+        if has_uv and tw > 0 and th > 0:
+            if f.get_length()-f.get_position() < 2*tw*th: return false
+            var img_data := PackedByteArray()
+            img_data.resize(tw*th*3)
+            for p in tw*th:
+                var px := f.get_16()
+                img_data[p*3]   = ((px >> 11) & 31) * 255 / 31
+                img_data[p*3+1] = ((px >> 5) & 63) * 255 / 63
+                img_data[p*3+2] = (px & 31) * 255 / 31
+            var img := Image.create_from_data(tw,th,false,Image.FORMAT_RGB8,img_data)
+            tex = ImageTexture.create_from_image(img)
         var st := SurfaceTool.new()
         st.begin(Mesh.PRIMITIVE_TRIANGLES)
         var mat := StandardMaterial3D.new()
         mat.vertex_color_use_as_albedo = true
         mat.cull_mode = BaseMaterial3D.CULL_DISABLED
         mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        if tex:
+            mat.albedo_texture = tex
         st.set_material(mat)
         for i in nf:
-            var face := [f.get_16(),f.get_16(),f.get_16()]
-            var c := f.get_16()
+            var face: Array = faces[i]
+            var c: int = face[3]
             st.set_color(Color(float(c>>11)/31.0,float((c>>5)&63)/63.0,float(c&31)/31.0))
-            for v in face:
+            for j in 3:
+                var v: int = face[j]
                 if v >= nv: return false
+                if has_uv:
+                    st.set_uv(uvs[i*3+j])
                 st.add_vertex(points[v])
         if ResourceSaver.save(st.commit(),"res://models/m%d.res"%idx) != OK:return false
         idx+=1

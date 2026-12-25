@@ -56,10 +56,12 @@ static void updateHud(const uint16_t *pixels){
 }
 #endif
 
+static void release_textures(void);
 static void release_geometry(void);
 void iso_gl_close(void){
     iso_gl_discard();
     release_geometry();
+    release_textures();
     if(display==EGL_NO_DISPLAY)return;
     if(tex[0])glDeleteTextures(2,tex);
     tex[0]=tex[1]=0;
@@ -177,6 +179,28 @@ void iso_gl_begin(IsoCanvas *canvas){
     glLoadMatrixx(view);
     for(int y=0;y<240;y++)for(int x=0;x<320;x++)canvas->rgb[y][x]=ISO_CLEAR_KEY;
 }
+static int fogEnabled;
+static GLfixed fogColor[4]={0.2f,0.3f,0.4f,1.0f};
+void iso_gl_set_fog(int rgb24,int on){
+    fogEnabled=on!=0;
+    if(fogEnabled){
+        fogColor[0]=(GLfixed)(((rgb24>>16)&255)*257);
+        fogColor[1]=(GLfixed)(((rgb24>>8)&255)*257);
+        fogColor[2]=(GLfixed)((rgb24&255)*257);
+        fogColor[3]=F;
+    }else{
+        glDisable(GL_FOG);
+    }
+}
+static void applyFog(void){
+    if(!fogEnabled){glDisable(GL_FOG);return;}
+    glEnable(GL_FOG);
+    glFogx(GL_FOG_MODE,GL_LINEAR);
+    glFogxv(GL_FOG_COLOR,fogColor);
+    glFogx(GL_FOG_START,480*F);
+    glFogx(GL_FOG_END,1260*F);
+    glHint(GL_FOG_HINT,GL_FASTEST);
+}
 void iso_gl_perspective(void){
     const IsoCamera *cam=iso_camera_get();
     if(cam && cam->active){
@@ -234,33 +258,183 @@ static void release_geometry(void){
     while(stored)free(store[--stored].v);
     geometryBytes=0;
 }
+typedef struct { const uint16_t *src; GLuint id; } TexPtrSlot;
+static TexPtrSlot texPtrCache[ISO_MODEL_LIMIT];
+static unsigned texPtrCached;
+typedef struct { uint32_t hash; uint16_t w,h,flags; GLuint id; } TexSlot;
+static TexSlot texCache[ISO_MODEL_LIMIT];
+static unsigned texCached;
+static uint32_t tex_hash(const uint16_t *p,size_t words){
+    uint32_t h=2166136261u;
+    const uint8_t *b=(const uint8_t*)p;
+    size_t n=words*2;
+    while(n--)h=(h^*b++)*16777619u;
+    return h;
+}
+static GLuint get_model_tex(const IsoMesh *m){
+    if(!m->tex||!m->tex_w||!m->tex_h)return 0;
+    // O(1) pointer fast-path: avoids hashing 32 KiB per draw every frame on ARM926!
+    for(unsigned i=0;i<texPtrCached;i++)
+        if(texPtrCache[i].src==m->tex)return texPtrCache[i].id;
+    uint32_t h=tex_hash(m->tex,(size_t)m->tex_w*m->tex_h);
+    for(unsigned i=0;i<texCached;i++){
+        if(texCache[i].hash==h&&texCache[i].w==m->tex_w&&texCache[i].h==m->tex_h&&texCache[i].flags==m->tex_flags){
+            if(texPtrCached<ISO_MODEL_LIMIT)texPtrCache[texPtrCached++]=(TexPtrSlot){m->tex,texCache[i].id};
+            return texCache[i].id;
+        }
+    }
+    if(texCached>=ISO_MODEL_LIMIT)return 0;
+    GLuint id=0;
+    int alpha=(m->tex_flags&ISO_TEX_ALPHA)!=0;
+    GLenum fmt=alpha?GL_RGBA:GL_RGB;
+    GLenum type=alpha?GL_UNSIGNED_SHORT_4_4_4_4:GL_UNSIGNED_SHORT_5_6_5;
+    glGenTextures(1,&id);
+    if(!id)return 0;
+    glBindTexture(GL_TEXTURE_2D,id);
+    glTexParameterx(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+    glTexParameterx(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glTexParameterx(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);
+    glTexParameterx(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
+    glTexImage2D(GL_TEXTURE_2D,0,fmt,m->tex_w,m->tex_h,0,fmt,type,m->tex);
+    texCache[texCached++]=(TexSlot){h,m->tex_w,m->tex_h,m->tex_flags,id};
+    if(texPtrCached<ISO_MODEL_LIMIT)texPtrCache[texPtrCached++]=(TexPtrSlot){m->tex,id};
+    return id;
+}
+typedef struct { GLshort x,y,z,pad; GLfixed u,v; GLubyte r,g,b,a; } TexVertex;
+typedef struct { const IsoMesh *mesh; TexVertex *v; unsigned count; } TexGeom;
+static TexGeom texGeomCache[ISO_MODEL_LIMIT];
+static unsigned texGeomCount;
+static void release_textures(void){
+    for(unsigned i=0;i<texCached;i++)if(texCache[i].id)glDeleteTextures(1,&texCache[i].id);
+    texCached=0;
+    texPtrCached=0;
+    while(texGeomCount)free(texGeomCache[--texGeomCount].v);
+}
+static TexVertex texBatch[INDEX_MAX];
+static TexVertex *get_tex_geom(const IsoMesh *m){
+    for(unsigned i=0;i<texGeomCount;i++)
+        if(texGeomCache[i].mesh==m)return texGeomCache[i].v;
+    if(texGeomCount>=ISO_MODEL_LIMIT)return NULL;
+    unsigned count=m->nf*3;
+    TexVertex *buf=malloc(sizeof(TexVertex)*count);
+    if(!buf)return NULL;
+    for(unsigned i=0;i<m->nf;i++){
+        IsoFace face=m->f[i];
+        uint16_t ids[3]={face.a,face.b,face.c};
+        unsigned col=face.color;
+        GLubyte r=(GLubyte)((col>>8)&248);
+        GLubyte g=(GLubyte)((col>>3)&252);
+        GLubyte b=(GLubyte)((col&31)*8);
+        for(int j=0;j<3;j++){
+            IsoPoint q=m->v[ids[j]];
+            IsoUV uv=m->uv[i*3+j];
+            buf[i*3+j]=(TexVertex){
+                q.x,q.y,q.z,0,
+                (GLfixed)(((uint32_t)uv.u<<16)/65535u),
+                (GLfixed)(((uint32_t)uv.v<<16)/65535u),
+                r,g,b,255
+            };
+        }
+    }
+    texGeomCache[texGeomCount++]=(TexGeom){m,buf,count};
+    return buf;
+}
+static void draw_textured_mesh(const IsoMesh *m,const IsoPoint *points,int isStatic,int stride,int flash,const GLfixed *model){
+    GLuint id=get_model_tex(m);
+    if(!id)return;
+    const TexVertex *src=NULL;
+    if(isStatic && !stride && !flash)src=get_tex_geom(m);
+    if(!src){
+        for(unsigned i=0;i<m->nf;i++){
+            IsoFace face=m->f[i];
+            uint16_t ids[3]={face.a,face.b,face.c};
+            unsigned col=face.color;
+            GLubyte r=flash?255:(GLubyte)((col>>8)&248);
+            GLubyte g=flash?255:(GLubyte)((col>>3)&252);
+            GLubyte b=flash?255:(GLubyte)((col&31)*8);
+            for(int j=0;j<3;j++){
+                IsoPoint q=points[ids[j]];
+                if(stride&&q.y<48)q.z+=(q.x<0?-stride:stride)*(48-q.y)/48;
+                IsoUV uv=m->uv[i*3+j];
+                texBatch[i*3+j]=(TexVertex){
+                    q.x,q.y,q.z,0,
+                    (GLfixed)(((uint32_t)uv.u<<16)/65535u),
+                    (GLfixed)(((uint32_t)uv.v<<16)/65535u),
+                    r,g,b,255
+                };
+            }
+        }
+        src=texBatch;
+    }
+    meshCost.vertices+=m->nf*3;meshCost.draws++;
+    glPushMatrix();glMultMatrixx(model);
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D,id);
+    glTexEnvx(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_MODULATE);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glEnableClientState(GL_COLOR_ARRAY);
+    glVertexPointer(3,GL_SHORT,sizeof(TexVertex),src);
+    glTexCoordPointer(2,GL_FIXED,sizeof(TexVertex),&src[0].u);
+    glColorPointer(4,GL_UNSIGNED_BYTE,sizeof(TexVertex),&src[0].r);
+    if(m->tex_flags&ISO_TEX_ALPHA){glAlphaFuncx(GL_GREATER,F/2);glEnable(GL_ALPHA_TEST);}
+    glDrawArrays(GL_TRIANGLES,0,m->nf*3);
+    if(m->tex_flags&ISO_TEX_ALPHA)glDisable(GL_ALPHA_TEST);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glDisable(GL_TEXTURE_2D);
+    glPopMatrix();
+}
 unsigned iso_gl_cache_bytes(void){return geometryBytes;}
 
 static Vertex colored(IsoPoint v,unsigned col){
     Vertex out={v.x,v.y,v.z,0,(col>>8)&248,(col>>3)&252,(col&31)*8,255};
     return out;
 }
+static int colorDist(unsigned a,unsigned b){
+    int ar=(a>>8)&248,ag=(a>>3)&252,ab=(a&31)*8;
+    int br=(b>>8)&248,bg=(b>>3)&252,bb=(b&31)*8;
+    int dr=ar-br,dg=ag-bg,db=ab-bb;
+    if(dr<0)dr=-dr; if(dg<0)dg=-dg; if(db<0)db=-db;
+    return dr+dg+db;
+}
 static Geometry *get_geometry(const IsoMesh *m){
     for(unsigned i=0;i<stored;i++)if(store[i].mesh==m)return store+i;
     if(stored>=CACHE_MAX || !m->nf || m->nf>ISO_FACE_LIMIT || m->nv>ISO_VERTEX_LIMIT)return NULL;
+    // OpenGL ES 1.1 Gouraud smooth shading: average colors across adjacent faces
+    // sharing similar hues (curved characters/bosses/guns become silky smooth),
+    // while keeping hard seams for contrasting multi-material props (road/curb/stripe).
     static GLushort head[ISO_VERTEX_LIMIT];
+    static GLushort cacheIdx[INDEX_MAX];
+    static unsigned rSum[INDEX_MAX],gSum[INDEX_MAX],bSum[INDEX_MAX],wCnt[INDEX_MAX];
     memset(head,0xff,m->nv*sizeof *head);
     unsigned count=0;
     for(unsigned i=0;i<m->nf;i++){
         IsoFace face=m->f[i];
+        unsigned col=face.color;
+        unsigned fr=(col>>8)&248,fg=(col>>3)&252,fb=(col&31)*8;
         uint16_t ids[]={face.a,face.b,face.c};
         for(int j=0;j<3;j++){
             unsigned id=ids[j];
             GLushort key=head[id];
-            while(key!=65535 && (uint16_t)batch[key].pad!=face.color)key=linked[key];
+            while(key!=65535 && colorDist((uint16_t)batch[key].pad,col)>105)key=linked[key];
             if(key==65535){
                 key=count++;
+                if(key>=INDEX_MAX)return NULL;
                 linked[key]=head[id];head[id]=key;
-                batch[key]=colored(m->v[id],face.color);
-                batch[key].pad=(GLshort)face.color;
+                batch[key]=colored(m->v[id],col);
+                batch[key].pad=(GLshort)col;
+                rSum[key]=fr;gSum[key]=fg;bSum[key]=fb;wCnt[key]=1;
+            }else{
+                rSum[key]+=fr;gSum[key]+=fg;bSum[key]+=fb;wCnt[key]++;
             }
-            elements[i*3+j]=key;
+            cacheIdx[i*3+j]=key;
         }
+    }
+    for(unsigned k=0;k<count;k++){
+        unsigned n=wCnt[k]?wCnt[k]:1;
+        batch[k].r=(GLubyte)(rSum[k]/n);
+        batch[k].g=(GLubyte)(gSum[k]/n);
+        batch[k].b=(GLubyte)(bSum[k]/n);
+        batch[k].a=255;
     }
     size_t bytes=sizeof(Vertex)*count+sizeof(GLushort)*m->nf*3;
     if(bytes>CACHE_BYTES-geometryBytes)return NULL;
@@ -268,7 +442,7 @@ static Geometry *get_geometry(const IsoMesh *m){
     if(!buf)return NULL;
     GLushort *idx=(GLushort *)(buf+count);
     memcpy(buf,batch,sizeof *buf*count);
-    memcpy(idx,elements,sizeof *idx*m->nf*3);
+    memcpy(idx,cacheIdx,sizeof *idx*m->nf*3);
     geometryBytes+=bytes;
     store[stored]=(Geometry){m,buf,idx,count};
     return &store[stored++];
@@ -292,7 +466,7 @@ static void flushWorld(void){
 #ifdef STUDIO_METRICS
     unsigned begin=render_us();
 #endif
-    glShadeModel(GL_FLAT);
+    glShadeModel(GL_SMOOTH);
     glVertexPointer(3,GL_FIXED,sizeof *worldPoints,worldPoints);
     glColorPointer(4,GL_UNSIGNED_BYTE,sizeof *worldPoints,&worldPoints[0].rgba);
 #ifdef STUDIO_METRICS
@@ -300,7 +474,6 @@ static void flushWorld(void){
 #endif
     glDrawElements(GL_TRIANGLES,indexCount,GL_UNSIGNED_SHORT,elements);
     METRIC(renderMetrics.driver+=render_us()-submit);
-    glShadeModel(GL_SMOOTH);
     METRIC(renderMetrics.flush+=render_us()-begin);
     meshCost.draws++;
     worldCount=indexCount=0;
@@ -311,10 +484,31 @@ void iso_gl_mesh_path(int path){
 }
 IsoMeshCost iso_gl_mesh_cost(void){return meshCost;}
 
-static void compactMesh(const IsoMesh *m,const IsoPoint *points,int x,int y,int z,
+static void compactMesh(const IsoMesh *m,const IsoPoint *points,int isStatic,int x,int y,int z,
                         int size,int turn,int stride,int flash,const GLfixed *model){
     int merged=meshPath==ISO_MESH_MERGED;
-    if(indexCount+3*m->nf>INDEX_MAX||worldCount+m->nv+m->nf>WORLD_MAX)flushWorld();
+    if(merged && isStatic && !stride && !flash){
+        Geometry *g=get_geometry(m);
+        if(g){
+            if(indexCount+3*m->nf>INDEX_MAX||worldCount+g->count>WORLD_MAX)flushWorld();
+            int s0,c0;
+            iso_turn_sc(turn,&s0,&c0);
+            int sn=s0*size*4,cs=c0*size*4;
+            WorldPoint *out=worldPoints+worldCount;
+            for(unsigned i=0;i<g->count;i++){
+                Vertex v=g->v[i];
+                uint32_t rgba=0xff000000u|((uint32_t)v.b<<16)|((uint32_t)v.g<<8)|v.r;
+                out[i]=(WorldPoint){x*F+v.x*cs+v.z*sn,y*F+v.y*size*512,z*F+v.z*cs-v.x*sn,rgba};
+            }
+            GLushort *idx=elements+indexCount;
+            unsigned nf3=3*m->nf;
+            for(unsigned i=0;i<nf3;i++)idx[i]=worldCount+g->index[i];
+            worldCount+=g->count;indexCount+=nf3;
+            meshCost.vertices+=g->count;
+            return;
+        }
+    }
+    if(indexCount+3*m->nf>INDEX_MAX||worldCount+m->nv+m->nf*2>WORLD_MAX)flushWorld();
 #ifdef STUDIO_METRICS
     unsigned tx=render_us();
 #endif
@@ -336,18 +530,53 @@ static void compactMesh(const IsoMesh *m,const IsoPoint *points,int x,int y,int 
 #endif
     GLushort *idx=elements+indexCount;
     if(merged){
-        /* GL_FLAT takes the last vertex color. Matching colors share that vertex.
-           The supported PC32 and ARM targets both store RGBA little-endian. */
-        for(unsigned i=0;i<m->nf;i++){
-            IsoFace f=m->f[i];
-            unsigned c=f.c,col=f.color;
-            uint32_t color=flash?0xffffffffu:0xff000000u|((col&31)<<19)|((col&2016)<<5)|(col>>8&248);
-            if(out[c].rgba!=color){
-                if(out[c].rgba){out[count]=out[c];c=count++;}
-                out[c].rgba=color;
+        if(flash){
+            for(unsigned i=0;i<m->nf;i++){
+                IsoFace f=m->f[i];
+                out[f.a].rgba=out[f.b].rgba=out[f.c].rgba=0xffffffffu;
+                *idx++=worldCount+f.a;*idx++=worldCount+f.b;*idx++=worldCount+f.c;
             }
-            *idx++=worldCount+f.a;*idx++=worldCount+f.b;*idx++=worldCount+c;
+        }else{
+            // True per-vertex Gouraud smooth shading with zero cache aliasing.
+            static unsigned rSum[ISO_VERTEX_LIMIT],gSum[ISO_VERTEX_LIMIT],bSum[ISO_VERTEX_LIMIT],wCnt[ISO_VERTEX_LIMIT];
+            static uint16_t baseCol[ISO_VERTEX_LIMIT];
+            memset(wCnt,0,m->nv*sizeof *wCnt);
+            for(unsigned i=0;i<m->nf;i++){
+                IsoFace f=m->f[i];
+                unsigned col=f.color;
+                unsigned fr=(col>>8)&248,fg=(col>>3)&252,fb=(col&31)*8;
+                uint16_t ids[3]={f.a,f.b,f.c};
+                for(int j=0;j<3;j++){
+                    unsigned id=ids[j];
+                    if(!wCnt[id]){baseCol[id]=(uint16_t)col;rSum[id]=fr;gSum[id]=fg;bSum[id]=fb;wCnt[id]=1;}
+                    else if(colorDist(baseCol[id],col)<=105){rSum[id]+=fr;gSum[id]+=fg;bSum[id]+=fb;wCnt[id]++;}
+                }
+            }
+            for(unsigned i=0;i<m->nv;i++){
+                unsigned n=wCnt[i]?wCnt[i]:1;
+                out[i].rgba=0xff000000u|((bSum[i]/n)<<16)|((gSum[i]/n)<<8)|(rSum[i]/n);
+            }
+            for(unsigned i=0;i<m->nf;i++){
+                IsoFace f=m->f[i];
+                unsigned col=f.color;
+                uint32_t fRgba=0xff000000u|((col&31)<<19)|((col&2016)<<5)|(col>>8&248);
+                uint16_t ids[3]={f.a,f.b,f.c};
+                for(int j=0;j<3;j++){
+                    unsigned id=ids[j];
+                    if(colorDist(baseCol[id],col)>105 && worldCount+count<WORLD_MAX){
+                        unsigned dup=count++;
+                        out[dup]=out[id];
+                        out[dup].rgba=fRgba;
+                        *idx++=worldCount+dup;
+                    }else{
+                        *idx++=worldCount+id;
+                    }
+                }
+            }
         }
+        worldCount+=count;indexCount+=3*m->nf;
+        meshCost.vertices+=count;
+        return;
     }else{
         for(unsigned i=0;i<m->nf;i++){
             IsoFace f=m->f[i];
@@ -380,8 +609,13 @@ static void draw_mesh(const IsoMesh *m,const IsoPoint *dynamic,int x,int y,int z
     const GLfixed model[]={c*size*4,0,-s*size*4,0, 0,size*512,0,0,
                            s*size*4,0,c*size*4,0, x*F,y*F,z*F,F};
     if(!m->nf || m->nf>ISO_FACE_LIMIT || m->nv>ISO_VERTEX_LIMIT)return;
+    if(m->uv && m->tex){
+        flushWorld();
+        draw_textured_mesh(m,dynamic?dynamic:m->v,dynamic==NULL,stride,flash,model);
+        return;
+    }
     if(meshPath){
-        compactMesh(m,dynamic?dynamic:m->v,x,y,z,size,turn,stride,flash,model);
+        compactMesh(m,dynamic?dynamic:m->v,dynamic==NULL,x,y,z,size,turn,stride,flash,model);
         return;
     }
     flushWorld();
@@ -518,8 +752,9 @@ static void screenView(void){
 void iso_gl_models(int perspective){
     flushWorld();
     static const GLfixed view[]={F,0,0,0, 0,-49152,40960,0, 0,40960,49152,0, 0,0,0,F};
-    if(perspective)iso_gl_perspective();
-    else {screenView();glLoadMatrixx(view);}
+    if(perspective){iso_gl_perspective();applyFog();}
+    else {glDisable(GL_FOG);screenView();glLoadMatrixx(view);}
+    glShadeModel(GL_SMOOTH);
     glEnable(GL_DEPTH_TEST);glEnableClientState(GL_COLOR_ARRAY);
 }
 void iso_gl_quads(unsigned texture,const IsoQuadVertex *v,unsigned count,int world,int blend){
@@ -535,7 +770,7 @@ void iso_gl_quads(unsigned texture,const IsoQuadVertex *v,unsigned count,int wor
         }
         ready=1;
     }
-    if(!world)screenView();
+    if(!world){glDisable(GL_FOG);screenView();}
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,texture);
     glEnableClientState(GL_COLOR_ARRAY);

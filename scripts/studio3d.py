@@ -54,7 +54,7 @@ def godot(script,*args):
     cmd = 'source scripts/godot-env.sh; exec "$bin" --headless --path "$1" --script "$2" -- "${@:3}"'
     subprocess.run(['bash','-ec',cmd,'export',HERE,ISO/script,*map(str,args)],cwd=STUDIO,check=True,timeout=120)
 
-def asset_index(m, backdrop=b"", panels=b""):
+def asset_index(m, backdrop=b"", panels=b"", extra_backdrops=b""):
     def optional(path,default):
         return Path(path).read_bytes() if Path(path).exists() else default
     labels = json.loads(optional('assets/localization.json',b'{}'))
@@ -68,10 +68,11 @@ def asset_index(m, backdrop=b"", panels=b""):
     names=[token(m[k]).encode() for k in ('bank','save','prefs')]
     if names[1]==names[2] or not names[1].endswith(b'.sav') or not names[2].endswith(b'.cfg'):
         raise ValueError('expected separate .sav and .cfg paths')
-    flags=bool(m.get('layout'))+2*bool(m.get('rig'))+4*bool(backdrop)+8*bool(m.get("scenery"))
+    flags=bool(m.get('layout'))+2*bool(m.get('rig') or m.get('rig_prebuilt'))+4*bool(backdrop)+8*bool(m.get("scenery"))
     flags |= len(m.get('music',[])) << 4
     if m.get('caanoo_gles') is True: flags |= 0x100
     if panels: flags |= 0x200
+    if extra_backdrops: flags |= 0x800
     header=struct.pack('<4s6H64s48s48s48s',b'DST1',m['models'],m['required'],m['start'],flags,
                        len(extended)//26,len(labels),title,*names)
     out=bytearray(header+bitmap+extended+score)
@@ -83,6 +84,9 @@ def asset_index(m, backdrop=b"", panels=b""):
     if panels:
         out.append(len(panels)//(320*107*2))
         out.extend(panels)
+    if extra_backdrops:
+        out.append(len(extra_backdrops)//(320*240*2))
+        out.extend(extra_backdrops)
     return out
 
 def bake_viewports(root, pc, files):
@@ -207,7 +211,17 @@ def build(package):
             data=pixels.read_bytes()
             if len(data)!=4*320*107*2: raise ValueError('invalid panel sheet')
             panels.extend(data)
-        (root/'assets/glyphs.bin').write_bytes(asset_index(m,backdrop,panels))
+        extra_list=m.get('extra_backdrops',[])
+        if not isinstance(extra_list,list) or len(extra_list)>4:
+            raise ValueError('expected up to four extra backdrops')
+        extra_backdrops=bytearray()
+        for bpath in extra_list:
+            pixels=root/'extra_bg.rgb565'
+            export('scene.gd','backdrop',res(source(bpath)),res(pixels))
+            data=pixels.read_bytes()
+            if len(data)!=320*240*2: raise ValueError('invalid extra backdrop')
+            extra_backdrops.extend(data)
+        (root/'assets/glyphs.bin').write_bytes(asset_index(m,backdrop,panels,extra_backdrops))
         for n in m.get('licenses',[]): shutil.copyfile(source(token(n)),root/n)
         # The temporary directory is the entire candidate SD payload.
         arc = ['-r','-I',STUDIO/'vendor/dumlet/stdlib/core'] if m.get('arc') is True else []
@@ -217,7 +231,10 @@ def build(package):
             export('scenery.gd',res(source(m['scenery'])),res(root/'scenery.bin'))
         if m.get('layout'):
             export('scene.gd','export',res(source(m['layout'])),res(root/'layout.bin'))
-        if m.get('rig'):
+        has_rig=bool(m.get('rig') or m.get('rig_prebuilt'))
+        if m.get('rig_prebuilt'):
+            shutil.copyfile(source(m['rig_prebuilt']),root/'rig.bin')
+        elif m.get('rig'):
             export('rig_export.gd',res(source(m['rig'])),res(bank),res(root/'rig.bin'))
         export('level_export.gd','res://levels',res(root/'levels.bin'),m['required'],m['models'])
         extra_meta=[]
@@ -228,13 +245,13 @@ def build(package):
         cache=BUILD/'cache'
         cache.mkdir(exist_ok=True)
         subprocess.run([sys.executable,ISO/'lod.py',bank,cache/'lod.bin','--probe',TOOLS/'lod-probe',
-                         *(['--rig',root/'rig.bin'] if m.get('rig') else [])],check=True)
+                         *(['--rig',root/'rig.bin'] if has_rig else [])],check=True)
         shutil.copyfile(cache/'lod.bin',root/'lod.bin')
         pc=root/name
         shutil.copy(TOOLS/'studio',pc)
         subprocess.run([pc,'--validate'],check=True,timeout=20)
         files=['game.vm','levels.bin','nodes.bin','lod.bin','assets/'+bank.name,'assets/glyphs.bin',*tracks,
-               *extra_meta,*[f+'.bin' for f in ('layout','rig','scenery') if m.get(f)],*m.get('licenses',[])]
+               *extra_meta,*[f+'.bin' for f in ('layout','scenery') if m.get(f)],*(['rig.bin'] if has_rig else []),*m.get('licenses',[])]
         if m.get("editor_preview") is True:
             bake_viewports(root,pc,files)
         if package:

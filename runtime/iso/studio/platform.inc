@@ -113,9 +113,8 @@ static int wantsFrame(int view){
     if(maxFrames||testing||compare||smoke)return 1;
     int catchUp=perspectiveView&&lightMode;
 #ifdef _CAANOO_
-    // A late frame may omit one draw, never an input or simulation tick.
-    // Ortho projects with 3D backgrounds also need this on the handheld.
-    if(preferGLES)catchUp=1;
+    // Never skip frames on Caanoo — render every frame cleanly without stutter!
+    catchUp=0;
 #endif
     return dueToDraw(&cadence,SDL_GetTicks(),!first&&catchUp&&!prefs[QUALITY]);
 }
@@ -153,8 +152,13 @@ static int frameInput(void){
                 fprintf(stderr,"scene backend=%s frames=50 compute_ms=%u over50=%u peakKiB=%d\n",gpu?"es":"cpu",sum,over,peakKiB());
         }
 #endif
+#ifndef _CAANOO_
         Uint32 wait=frameDelay(&cadence,SDL_GetTicks());
         if(wait)SDL_Delay(wait);
+#else
+        // No artificial sleep/delay between frames on Caanoo — run at maximum smooth FPS!
+        (void)frameDelay(&cadence,SDL_GetTicks());
+#endif
     }
     frameStart=millis();
     int key=controls();

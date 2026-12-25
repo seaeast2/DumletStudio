@@ -8,12 +8,11 @@ import json
 import struct as st
 import subprocess
 
-VERSION = "DLO1.1"
+VERSION = "DLO1.2"
 HERE = Path(__file__).parent
 
 
-def fnv(data):
-    h = 2166136261
+def fnv(data, h=2166136261):
     for b in data:
         h = (h ^ b) * 16777619 & 0xffffffff
     return h
@@ -22,23 +21,39 @@ def fnv(data):
 def read_bank(data):
     offset = 0
     models = []
+    geom_hash = 2166136261
     while offset < len(data):
-        n, f = st.unpack_from('<HH', data, offset)
+        w0, w1 = st.unpack_from('<HH', data, offset)
+        has_uv = False
+        tw = th = 0
+        if (w0, w1) == (0x5444, 0x314d):  # "DTM1"
+            n, f, tw, th, tflags, resv = st.unpack_from('<HHHHHH', data, offset + 4)
+            offset += 16
+            has_uv = True
+        else:
+            n, f = w0, w1
+            offset += 4
         if not 0 < n <= 4096 or not 0 < f <= 8192 or len(models) >= 96:
             raise ValueError('model capacity')
-        offset += 4
-        points = list(st.iter_unpack('<hhh', data[offset:offset+6*n]))
+        v_raw = data[offset:offset+6*n]
+        points = list(st.iter_unpack('<hhh', v_raw))
         offset += 6*n
-        faces = list(st.iter_unpack('<HHHH', data[offset:offset+8*f]))
+        f_raw = data[offset:offset+8*f]
+        faces = list(st.iter_unpack('<HHHH', f_raw))
         offset += 8*f
+        if has_uv:
+            offset += 12*f + 2*tw*th
         if len(points)!=n or len(faces)!=f or any(max(t[:3])>=n for t in faces):
             raise ValueError('bad mesh reference')
         if max(abs(v) for p in points for v in p)>512:
             raise ValueError('invalid position')
-        models.append((points, faces))
+        geom_hash = fnv(st.pack('<HH', n, f), geom_hash)
+        geom_hash = fnv(v_raw, geom_hash)
+        geom_hash = fnv(f_raw, geom_hash)
+        models.append((points, faces, has_uv))
     if not models:
         raise ValueError('empty bank')
-    return models
+    return models, geom_hash
 
 
 def normal(p, face):
@@ -154,21 +169,24 @@ def simplify(mid, points, faces, weights):
 
 
 def generate(data,probe,targets):
-    models=read_bank(data)
-    out=bytearray(st.pack('<4sIHH',b'DLO1',fnv(data),len(models),0))
+    models,geom_hash=read_bank(data)
+    out=bytearray(st.pack('<4sIHH',b'DLO1',geom_hash,len(models),0))
     rows=[]
     count=0
     weights=[]
-    for points,_ in models:
+    for points,_,_ in models:
         flag=probe.stdout.read(1)
         if not flag:
             raise ValueError('rig does not match bank')
         weights.append(list(st.iter_unpack('BBB',probe.stdout.read(3*len(points)))) if flag==b'\1' else [])
-    for mid,(points,faces) in enumerate(models):
+    for mid,(points,faces,has_uv) in enumerate(models):
         w=weights[mid]
-        row=dict(id=mid,vertices=len(points),faces=len(faces),skinned=bool(w),
+        row=dict(id=mid,vertices=len(points),faces=len(faces),skinned=bool(w),textured=bool(has_uv),
                  bounds=[[min(a),max(a)] for a in zip(*points)],trials=[],tiers=[])
         rows.append(row)
+        if has_uv:
+            row['fallback']='textured model'
+            continue
         if len(faces)<32:
             row['fallback']='small model'
             continue

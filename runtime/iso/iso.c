@@ -1,19 +1,47 @@
 #include "iso.h"
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
+static int is_pow2(unsigned v){return v && (v&(v-1))==0;}
 void iso_free(IsoMesh *m){
-    free(m->v); free(m->f); *m=(IsoMesh){0};
+    free(m->v); free(m->f); free(m->uv); free(m->tex); *m=(IsoMesh){0};
 }
-/* Little endian bank. Each mesh stores two u16 counts then vertices and faces. */
+/* Little endian bank.
+   Legacy chunk: u16 nv, u16 nf, v[nv], f[nf].
+   DTM1 chunk:   "DTM1", u16 nv, nf, tex_w, tex_h, flags, reserved,
+                 v[nv], f[nf], uv[nf*3], tex[tex_w*tex_h]. */
 int iso_read(FILE *in,IsoMesh *m){
+    *m=(IsoMesh){0};
     uint16_t count[2];
-    if(fread(count,2,2,in)!=2 || !count[0] || count[0]>ISO_VERTEX_LIMIT || count[1]>ISO_FACE_LIMIT) return 0;
+    if(fread(count,2,2,in)!=2) return 0;
+    int has_uv=0;
+    uint16_t tw=0,th=0,tflags=0;
+    if(!memcmp(count,"DTM1",4)){
+        uint16_t meta[6];
+        if(fread(meta,2,6,in)!=6) return 0;
+        count[0]=meta[0]; count[1]=meta[1];
+        tw=meta[2]; th=meta[3]; tflags=meta[4];
+        if(meta[5] || (tflags&~ISO_TEX_ALPHA)) return 0;
+        if((tw||th) && (!is_pow2(tw)||!is_pow2(th)||tw>ISO_TEX_LIMIT||th>ISO_TEX_LIMIT)) return 0;
+        has_uv=1;
+    }
+    if(!count[0] || count[0]>ISO_VERTEX_LIMIT || count[1]>ISO_FACE_LIMIT) return 0;
     m->nv=count[0]; m->nf=count[1];
     m->v=calloc(m->nv,sizeof *m->v);
     m->f=calloc(m->nf,sizeof *m->f);
     if(!m->v || !m->f || fread(m->v,sizeof *m->v,m->nv,in)!=m->nv ||
        fread(m->f,sizeof *m->f,m->nf,in)!=m->nf) goto fail;
+    if(has_uv){
+        m->uv=calloc((size_t)m->nf*3,sizeof *m->uv);
+        if(!m->uv || fread(m->uv,sizeof *m->uv,(size_t)m->nf*3,in)!=(size_t)m->nf*3) goto fail;
+        if(tw && th){
+            size_t px=(size_t)tw*th;
+            m->tex=malloc(px*sizeof *m->tex);
+            if(!m->tex || fread(m->tex,sizeof *m->tex,px,in)!=px) goto fail;
+            m->tex_w=tw; m->tex_h=th; m->tex_flags=tflags;
+        }
+    }
     for(unsigned i=0;i<m->nv;i++){
         IsoPoint p=m->v[i];
         if(abs(p.x)>512 || abs(p.y)>512 || abs(p.z)>512) goto fail;
